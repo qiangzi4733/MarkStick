@@ -20,10 +20,13 @@ final class NoteSurfaceView: NSView {
             container.addSubview(view)
         }
 
+        // The glass (or blur) is only the backdrop. Paper and content sit on top of it as
+        // siblings, not inside the glass's content view: the glass adapts the colors of
+        // content placed in it to what's behind the window, which turned note text white
+        // over dark desktops after collapsing and expanding.
         if #available(macOS 26.0, *) {
             let glass = NSGlassEffectView()
             glass.cornerRadius = Self.cornerRadius
-            glass.contentView = container
             material = glass
         } else {
             let blur = NSVisualEffectView()
@@ -31,14 +34,13 @@ final class NoteSurfaceView: NSView {
             blur.blendingMode = .behindWindow
             blur.state = .active
             blur.maskImage = Self.roundedMask(radius: Self.cornerRadius)
-            container.frame = blur.bounds
-            container.autoresizingMask = [.width, .height]
-            blur.addSubview(container)
             material = blur
         }
-        material.frame = bounds
-        material.autoresizingMask = [.width, .height]
-        addSubview(material)
+        for view in [material!, container] {
+            view.frame = bounds
+            view.autoresizingMask = [.width, .height]
+            addSubview(view)
+        }
 
         // Clip everything — glass, paper and content — to one continuous rounded shape,
         // so no square corner of the glass backdrop shows and the window shadow follows the curve.

@@ -23,7 +23,7 @@ final class NoteHeaderView: NSView {
     private let titleLabel = NSTextField(labelWithString: "")
     private let closeButton = HeaderButton(symbol: "xmark")
     private let colorButton = HeaderButton(symbol: "circle.fill")
-    private let pinButton = HeaderButton(symbol: "pin")
+    private let pinButton = HeaderButton(symbol: "pin.fill")
     private let collapseButton = HeaderButton(symbol: "chevron.up")
     private var isHovering = false { didSet { update() } }
     /// Name of the button under the mouse, shown in place of the title so controls are discoverable.
@@ -91,7 +91,6 @@ final class NoteHeaderView: NSView {
         }
 
         colorButton.symbolTint = color.ink
-        pinButton.symbol = isFloating ? "pin.fill" : "pin"
         pinButton.symbolTint = isFloating ? .controlAccentColor : nil
         pinButton.toolTip = isFloating ? String(localized: "Stop Floating on Top") : String(localized: "Float on Top")
         collapseButton.symbol = isCollapsed ? "chevron.down" : "chevron.up"
@@ -128,20 +127,16 @@ final class HeaderButton: NSView {
     var symbolTint: NSColor? { didSet { updateImage() } }
     override var toolTip: String? { didSet { setAccessibilityLabel(toolTip) } }
 
-    private let imageView = NSImageView()
+    private var image: NSImage?
     private var isHovering = false { didSet { needsDisplay = true } }
     private var isPressed = false { didSet { needsDisplay = true } }
 
     init(symbol: String) {
         self.symbol = symbol
         super.init(frame: NSRect(x: 0, y: 0, width: Self.size, height: Self.size))
-        imageView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(imageView)
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: Self.size),
             heightAnchor.constraint(equalToConstant: Self.size),
-            imageView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            imageView.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
@@ -150,17 +145,28 @@ final class HeaderButton: NSView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// All header symbols share one size and weight, colored through a palette so they keep
+    /// their proportions (an image view would scale a symbol to fit its frame).
     private func updateImage() {
-        let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
-        imageView.image = NSImage(systemSymbolName: symbol, accessibilityDescription: toolTip)?
+        let color = symbolTint ?? .secondaryLabelColor
+        let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        image = NSImage(systemSymbolName: symbol, accessibilityDescription: toolTip)?
             .withSymbolConfiguration(config)
-        imageView.contentTintColor = symbolTint ?? .secondaryLabelColor
+        needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard isHovering else { return }
-        NSColor.labelColor.withAlphaComponent(isPressed ? 0.16 : 0.09).setFill()
-        NSBezierPath(ovalIn: bounds).fill()
+        if isHovering {
+            NSColor.labelColor.withAlphaComponent(isPressed ? 0.16 : 0.09).setFill()
+            NSBezierPath(ovalIn: bounds).fill()
+        }
+        guard let image else { return }
+        // Draw at the symbol's own size, centered and snapped to whole pixels so it stays crisp.
+        let size = image.size
+        let rect = NSRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2,
+                          width: size.width, height: size.height)
+        image.draw(in: backingAlignedRect(rect, options: .alignAllEdgesNearest))
     }
 
     override func updateTrackingAreas() {

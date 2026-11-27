@@ -146,6 +146,38 @@
         }
       }
     },
+    "Bottom Left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom Left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左下角"
+          }
+        }
+      }
+    },
+    "Bottom Right": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右下角"
+          }
+        }
+      }
+    },
     "Bring All to Front": {
       "localizations": {
         "en": {
@@ -398,22 +430,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除“%@”？"
-          }
-        }
-      }
-    },
-    "Don’t ask again (just close notes)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Don’t ask again (just close notes)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不再询问（直接关闭便签）"
           }
         }
       }
@@ -882,6 +898,38 @@
         }
       }
     },
+    "In Columns (Like Stickies)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Columns (Like Stickies)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纵向排列（同“便笺”）"
+          }
+        }
+      }
+    },
+    "In Rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Rows"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横向排列"
+          }
+        }
+      }
+    },
     "Large": {
       "localizations": {
         "en": {
@@ -1086,6 +1134,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "粉色"
+          }
+        }
+      }
+    },
+    "Place new notes:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place new notes:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新便签位置："
           }
         }
       }
@@ -1422,6 +1486,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "便签将被移到废纸篓。"
+          }
+        }
+      }
+    },
+    "Top Left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top Left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左上角"
+          }
+        }
+      }
+    },
+    "Top Right": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右上角"
           }
         }
       }

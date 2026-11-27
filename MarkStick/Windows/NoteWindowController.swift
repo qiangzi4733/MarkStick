@@ -17,6 +17,9 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     private let scrollView: NSScrollView
     private let textView: NoteTextView
     private let resizeGrip = ResizeGripView()
+    /// Pins the editor above the bottom margin. Released while collapsed, or it would hold the
+    /// window taller than the header and push the title off-center.
+    private var scrollViewBottom: NSLayoutConstraint!
     /// Where Markdown markers are currently shown (the lines being edited).
     private var revealedRange: NSRange?
     private var isPrinting = false
@@ -49,6 +52,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
+        scrollViewBottom = scrollView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -8)
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo: content.topAnchor),
             header.leadingAnchor.constraint(equalTo: content.leadingAnchor),
@@ -57,7 +61,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
             scrollView.topAnchor.constraint(equalTo: header.bottomAnchor),
             scrollView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -8),
+            scrollViewBottom,
             resizeGrip.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -3),
             resizeGrip.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -3),
             resizeGrip.widthAnchor.constraint(equalToConstant: ResizeGripView.size),
@@ -82,11 +86,19 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         guard let window else { return }
         let collapsed = note.state.isCollapsed
         scrollView.isHidden = collapsed
+        scrollViewBottom.isActive = !collapsed
         resizeGrip.isHidden = collapsed
         header.isCollapsed = collapsed
         if collapsed {
             window.minSize = NSSize(width: NoteWindow.minimumSize.width, height: NoteHeaderView.height)
             window.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: NoteHeaderView.height)
+            // Older versions saved collapsed notes a little taller than the header.
+            var frame = window.frame
+            if frame.height != NoteHeaderView.height {
+                frame.origin.y = frame.maxY - NoteHeaderView.height
+                frame.size.height = NoteHeaderView.height
+                window.setFrame(frame, display: true)
+            }
         } else {
             window.minSize = NoteWindow.minimumSize
             window.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
@@ -163,7 +175,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     }
 
     /// Asks whether to close (keep) or delete the note, like Stickies asks before discarding.
-    /// An empty note is simply discarded; with "Don't ask again" a note just closes.
+    /// An empty note is simply discarded; with "Ask before closing" off in Settings a note just closes.
     @objc func closeNote(_ sender: Any?) {
         if note.isEmpty {
             window?.orderOut(nil)
@@ -172,8 +184,6 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         }
         guard Preferences.shared.asksBeforeClosing else { return hide() }
         let alert = NSAlert()
-        alert.showsSuppressionButton = true
-        alert.suppressionButton?.title = String(localized: "Don’t ask again (just close notes)")
         alert.messageText = String(localized: "Close “\(note.title)”?")
         alert.informativeText = String(localized: "Closing keeps the note: reopen it anytime from File ▸ Reopen Closed Note. Deleting moves it to the Trash.")
         alert.addButton(withTitle: String(localized: "Close"))
@@ -181,11 +191,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         delete.hasDestructiveAction = true
         let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
         cancel.keyEquivalent = "\u{1b}"
-        let response = alert.runModal()
-        if response == .alertFirstButtonReturn, alert.suppressionButton?.state == .on {
-            Preferences.shared.asksBeforeClosing = false
-        }
-        switch response {
+        switch alert.runModal() {
         case .alertFirstButtonReturn:
             hide()
         case .alertSecondButtonReturn:
@@ -273,7 +279,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         // Loosen size limits first so the frame change isn't clamped.
         window.minSize = NSSize(width: NoteWindow.minimumSize.width, height: NoteHeaderView.height)
         window.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
-        if note.state.isCollapsed { scrollView.isHidden = true }
+        if note.state.isCollapsed {
+            scrollView.isHidden = true
+            scrollViewBottom.isActive = false
+        }
         window.setFrame(frame, display: true, animate: true)
         applyCollapsedLayout()
         window.invalidateShadow()

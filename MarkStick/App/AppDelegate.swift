@@ -143,42 +143,88 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.keyWindow?.windowController as? NoteWindowController
     }
 
-    /// A new note goes to the first free spot on the screen (from the top-left, row by row),
-    /// so it doesn't cover other notes. When the screen is full, it cascades from the current note.
+    /// A new note goes to the first free spot on the screen, starting from the corner chosen in
+    /// Settings and filling a column (like Stickies) or a row at a time, so it doesn't cover
+    /// other notes or desktop widgets. When the screen is full, it cascades from the current note.
     private func nextNoteFrame() -> CGRect {
         let size = Preferences.shared.noteSize.size
+        let placement = Preferences.shared.notePlacement
+        let byColumns = Preferences.shared.noteFlow == .columns
         let screen = keyNoteController?.window?.screen ?? NSScreen.main
         let visible = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
         let gap: CGFloat = 12
-        let occupied = controllers.values.compactMap { $0.window?.isVisible == true ? $0.window?.frame : nil }
-            .map { $0.insetBy(dx: -gap, dy: -gap) }
-
         let margin: CGFloat = 24
         let step: CGFloat = 20
-        var y = visible.maxY - margin - size.height
-        while y >= visible.minY + margin {
-            var x = visible.minX + margin
-            while x + size.width <= visible.maxX - margin {
-                let candidate = CGRect(origin: CGPoint(x: x, y: y), size: size)
-                if let blocker = occupied.first(where: { $0.intersects(candidate) }) {
-                    x = max(x + step, blocker.maxX)
-                } else {
-                    return candidate
+
+        // Search in a normalized space: the chosen corner is the origin, both axes point into
+        // the screen, `u` runs along a column or row and `v` moves to the next one.
+        func normalize(_ rect: CGRect) -> CGRect {
+            let x = placement.startsAtLeft ? rect.minX - visible.minX : visible.maxX - rect.maxX
+            let y = placement.startsAtTop ? visible.maxY - rect.maxY : rect.minY - visible.minY
+            return byColumns ? CGRect(x: y, y: x, width: rect.height, height: rect.width)
+                             : CGRect(x: x, y: y, width: rect.width, height: rect.height)
+        }
+        func screenFrame(u: CGFloat, v: CGFloat) -> CGRect {
+            let (x, y) = byColumns ? (v, u) : (u, v)
+            return CGRect(x: placement.startsAtLeft ? visible.minX + x : visible.maxX - x - size.width,
+                          y: placement.startsAtTop ? visible.maxY - y - size.height : visible.minY + y,
+                          width: size.width, height: size.height)
+        }
+
+        let notes = controllers.values.compactMap { $0.window?.isVisible == true ? $0.window?.frame : nil }
+        let occupied = (notes + Self.desktopWidgetFrames(on: screen))
+            .map { normalize($0.insetBy(dx: -gap, dy: -gap)) }
+        let length = byColumns ? CGSize(width: size.height, height: size.width) : size
+        let space = byColumns ? CGSize(width: visible.height, height: visible.width) : visible.size
+
+        var v = margin
+        while v + length.height <= space.height - margin {
+            var u = margin
+            // Nothing fits in this column or row until past the nearest note that blocked it.
+            var nextV = CGFloat.greatestFiniteMagnitude
+            while u + length.width <= space.width - margin {
+                let candidate = CGRect(x: u, y: v, width: length.width, height: length.height)
+                guard let blocker = occupied.first(where: { $0.intersects(candidate) }) else {
+                    return screenFrame(u: u, v: v)
                 }
+                u = max(u + step, blocker.maxX)
+                nextV = min(nextV, blocker.maxY)
             }
-            y -= step
+            v = max(v + step, nextV == .greatestFiniteMagnitude ? v + step : nextV)
         }
 
         // No free spot: cascade from the current note by a clearly visible offset.
         let offset: CGFloat = 40
+        let dx = placement.startsAtLeft ? offset : -offset
+        let dy = placement.startsAtTop ? -offset : offset
         if let current = keyNoteController?.window?.frame {
-            let frame = CGRect(x: current.minX + offset, y: current.maxY - offset - size.height,
+            let frame = CGRect(x: current.minX + dx, y: current.maxY + dy - size.height,
                                width: size.width, height: size.height)
             if visible.contains(frame) { return frame }
         }
         let n = CGFloat(controllers.count % 8)
-        return CGRect(x: visible.minX + margin + n * offset, y: visible.maxY - margin - size.height - n * offset,
-                      width: size.width, height: size.height)
+        return screenFrame(u: margin, v: margin).offsetBy(dx: n * dx, dy: n * dy)
+    }
+
+    /// Frames of desktop widgets on `screen`, in screen coordinates. Widgets are windows below
+    /// the normal window level that cover only part of the screen (unlike the wallpaper and the
+    /// desktop icons layer). Reading window bounds needs no extra permission.
+    private static func desktopWidgetFrames(on screen: NSScreen?) -> [CGRect] {
+        guard let screen, let primary = NSScreen.screens.first,
+              let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID)
+                as? [[String: Any]] else { return [] }
+        let screenArea = screen.frame.width * screen.frame.height
+        return list.compactMap { info in
+            guard let layer = info[kCGWindowLayer as String] as? Int, layer < 0,
+                  let owner = info[kCGWindowOwnerName as String] as? String,
+                  owner != "Window Server", owner != "Dock",
+                  let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: bounds) else { return nil }
+            // Window bounds are top-left based on the primary screen; flip to AppKit coordinates.
+            let frame = CGRect(x: rect.minX, y: primary.frame.maxY - rect.maxY, width: rect.width, height: rect.height)
+            guard frame.width * frame.height < screenArea / 2, screen.frame.intersects(frame) else { return nil }
+            return frame
+        }
     }
 }
 

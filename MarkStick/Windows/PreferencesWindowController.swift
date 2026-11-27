@@ -7,6 +7,8 @@ final class PreferencesWindowController: NSWindowController {
     private let sizePopUp = NSPopUpButton()
     private let colorPopUp = NSPopUpButton()
     private let notePopUp = NSPopUpButton()
+    private let placementPopUp = NSPopUpButton()
+    private let flowPopUp = NSPopUpButton()
     private let hideMarkupBox = NSButton(checkboxWithTitle: String(localized: "Hide Markdown syntax outside the line being edited"),
                                          target: nil, action: nil)
     private let askBox = NSButton(checkboxWithTitle: String(localized: "Ask before closing a note"),
@@ -39,8 +41,10 @@ final class PreferencesWindowController: NSWindowController {
             let s = size.size
             notePopUp.addItem(withTitle: String(localized: "\(size.displayName) (\(Int(s.width)) × \(Int(s.height)))"))
         }
+        for placement in Preferences.NotePlacement.allCases { placementPopUp.addItem(withTitle: placement.displayName) }
+        for flow in Preferences.NoteFlow.allCases { flowPopUp.addItem(withTitle: flow.displayName) }
 
-        for control in [fontPopUp, sizePopUp, colorPopUp, notePopUp, hideMarkupBox, askBox] as [NSControl] {
+        for control in [fontPopUp, sizePopUp, colorPopUp, notePopUp, placementPopUp, flowPopUp, hideMarkupBox, askBox] as [NSControl] {
             control.target = self
             control.action = #selector(changed(_:))
         }
@@ -51,10 +55,12 @@ final class PreferencesWindowController: NSWindowController {
             return field
         }
         let fontRow = NSStackView(views: [fontPopUp, sizePopUp])
+        let placementRow = NSStackView(views: [placementPopUp, flowPopUp])
         let grid = NSGridView(views: [
             [label(String(localized: "Font:")), fontRow],
             [label(String(localized: "New note color:")), colorPopUp],
             [label(String(localized: "New note size:")), notePopUp],
+            [label(String(localized: "Place new notes:")), placementRow],
             [label(String(localized: "Editing:")), hideMarkupBox],
             [NSGridCell.emptyContentView, askBox],
         ])
@@ -62,7 +68,7 @@ final class PreferencesWindowController: NSWindowController {
         grid.columnSpacing = 8
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
-        grid.row(at: 3).topPadding = 8
+        grid.row(at: 4).topPadding = 8
 
         let content = NSView()
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -88,6 +94,8 @@ final class PreferencesWindowController: NSWindowController {
             colorPopUp.selectItem(at: 0)
         }
         notePopUp.selectItem(at: Preferences.NoteSize.allCases.firstIndex(of: prefs.noteSize) ?? 1)
+        placementPopUp.selectItem(at: Preferences.NotePlacement.allCases.firstIndex(of: prefs.notePlacement) ?? 0)
+        flowPopUp.selectItem(at: Preferences.NoteFlow.allCases.firstIndex(of: prefs.noteFlow) ?? 0)
         hideMarkupBox.state = prefs.hidesMarkup ? .on : .off
         askBox.state = prefs.asksBeforeClosing ? .on : .off
     }
@@ -99,6 +107,8 @@ final class PreferencesWindowController: NSWindowController {
         case sizePopUp: prefs.fontSize = Preferences.fontSizes[sizePopUp.indexOfSelectedItem]
         case colorPopUp: prefs.defaultColor = NoteColor(rawValue: colorPopUp.selectedItem?.representedObject as? String ?? "")
         case notePopUp: prefs.noteSize = Preferences.NoteSize.allCases[notePopUp.indexOfSelectedItem]
+        case placementPopUp: prefs.notePlacement = Preferences.NotePlacement.allCases[placementPopUp.indexOfSelectedItem]
+        case flowPopUp: prefs.noteFlow = Preferences.NoteFlow.allCases[flowPopUp.indexOfSelectedItem]
         case hideMarkupBox: prefs.hidesMarkup = hideMarkupBox.state == .on
         case askBox: prefs.asksBeforeClosing = askBox.state == .on
         default: break

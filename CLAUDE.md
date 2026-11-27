@@ -9,14 +9,14 @@ Markdown sticky notes for macOS: native AppKit app, Swift 6, macOS 14+. Each not
 - Run: `open build/Build/Products/Debug/MarkStick.app` (quit any running MarkStick first, or `open` just re-activates it).
 - The user also has a Release copy installed at `/Applications/MarkStick.app`; it does not update on its own. Reinstall with `ditto build/Build/Products/Release/MarkStick.app /Applications/MarkStick.app` after a Release build, only when asked.
 - Release packaging: `scripts/package-release.sh` → `dist/` (see `docs/RELEASING.md`).
-- There are no unit tests yet. Verify changes by building with zero warnings and running the app.
+- There are no unit tests yet. Verify changes by building with zero warnings and running the app. Debug builds accept `-MarkStickDataFolder <path>` to use a test notes folder instead of the real one.
 
 ## Architecture
 
-- `App/` — `main.swift` starts the app in code (no storyboard). `AppDelegate` owns the `NoteStore` and one `NoteWindowController` per open note. `MainMenu` builds the whole menu bar in code.
-- `Notes/` — `Note` (text + `NoteState`), `NoteColor`, `NoteStore` (load/save, debounced writes).
-- `Editor/` — `MarkdownHighlighter` restyles the whole text storage on every edit (attributes only; the text is never rewritten). `NoteTextView` handles task-box clicks, ⌘-click links and the right-click menu.
-- `Windows/` — `NoteWindow` (borderless, resizable), `NoteSurfaceView` (`NSGlassEffectView` on macOS 26, `NSVisualEffectView` fallback — keep both paths working; the note color is a paper layer drawn over the material, not the glass `tintColor`, because the system drops glass tint on inactive windows), `NoteHeaderView` (hover controls), `NoteWindowController` (all per-note commands; it is the window delegate, so menu actions with a nil target reach it through the responder chain).
+- `App/` — `main.swift` starts the app in code (no storyboard). `AppDelegate` owns the `NoteStore`, one `NoteWindowController` per open note, the All Notes window and Settings. `MainMenu` builds the whole menu bar in code. `Preferences` wraps `UserDefaults` and posts `didChangeNotification`.
+- `Notes/` — `Note` (text + `NoteState`), `NoteColor`, `NoteStore` (load/save, debounced writes, posts `didChangeNotification`), `NoteExporter` (export/import, Markdown → plain text).
+- `Editor/` — `MarkdownHighlighter` restyles the whole text storage on every edit and whenever the caret moves to another line (attributes only; the text is never rewritten). Live preview: markers outside the lines with the selection get `.markStickHidden`, and `MarkdownGlyphs` (the layout manager delegate) turns them into null glyphs, so the editor must stay on **TextKit 1**. `NoteTextView` handles task-box clicks, ⌘-click links, the right-click menu, Return/Tab list editing, and draws code block backgrounds, quote bars and rules.
+- `Windows/` — `NoteWindow` (borderless, resizable), `NoteSurfaceView` (`NSGlassEffectView` on macOS 26, `NSVisualEffectView` fallback — keep both paths working; the note color is a paper layer drawn over the material, not the glass `tintColor`, because the system drops glass tint on inactive windows), `NoteHeaderView` (hover controls), `ResizeGripView` (in `NoteWindow.swift`; the transparent rounded corner can't catch the system resize), `NotesOverviewController` (All Notes), `PreferencesWindowController`, `NoteWindowController` (all per-note commands; it is the window delegate, so menu actions with a nil target reach it through the responder chain).
 
 ## Data format — keep it compatible
 

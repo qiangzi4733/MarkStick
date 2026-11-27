@@ -12,6 +12,8 @@ struct NoteState: Codable, Sendable {
     /// Closed notes keep their file but have no window until reopened.
     var isOpen = true
     var createdAt = Date()
+    /// When the text last changed; older state files fall back to `createdAt`.
+    var modifiedAt = Date()
 
     init(frame: CGRect) {
         self.frame = frame
@@ -29,6 +31,7 @@ struct NoteState: Codable, Sendable {
         color = (try? c.decodeIfPresent(NoteColor.self, forKey: .color)) ?? .yellow
         isOpen = try c.decodeIfPresent(Bool.self, forKey: .isOpen) ?? true
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        modifiedAt = try c.decodeIfPresent(Date.self, forKey: .modifiedAt) ?? createdAt
     }
 }
 

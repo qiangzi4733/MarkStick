@@ -44,6 +44,9 @@ enum MainMenu {
         menu.addItem(withTitle: String(localized: "About \(name)"),
                      action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Settings…"), action: #selector(AppDelegate.showPreferences(_:)),
+                     keyEquivalent: ",")
+        menu.addItem(.separator())
         let services = NSMenu(title: String(localized: "Services"))
         menu.addItem(submenu: services)
         NSApp.servicesMenu = services
@@ -70,6 +73,18 @@ enum MainMenu {
         let reopen = NSMenuItem(title: closedNotes.title, action: nil, keyEquivalent: "")
         reopen.submenu = closedNotes
         menu.addItem(reopen)
+        menu.addItem(withTitle: String(localized: "All Notes"), action: #selector(AppDelegate.showAllNotes(_:)),
+                     keyEquivalent: "l", modifiers: [.command, .shift])
+        menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Import…"), action: #selector(AppDelegate.importNotes(_:)),
+                     keyEquivalent: "")
+        menu.addItem(withTitle: String(localized: "Export…"), action: #selector(NoteWindowController.exportNote(_:)),
+                     keyEquivalent: "e", modifiers: [.command, .shift])
+        menu.addItem(withTitle: String(localized: "Export All Notes…"), action: #selector(AppDelegate.exportAllNotes(_:)),
+                     keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Print…"), action: #selector(NoteWindowController.printNote(_:)),
+                     keyEquivalent: "p")
         menu.addItem(.separator())
         menu.addItem(withTitle: String(localized: "Delete Note…"),
                      action: #selector(NoteWindowController.deleteNote(_:)), keyEquivalent: "")
@@ -126,6 +141,11 @@ enum MainMenu {
         menu.addItem(withTitle: String(localized: "Translucent"),
                      action: #selector(NoteWindowController.toggleTranslucent(_:)),
                      keyEquivalent: "t", modifiers: [.command, .option])
+        menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Arrange Notes"), action: #selector(AppDelegate.arrangeNotes(_:)),
+                     keyEquivalent: "")
+        menu.addItem(withTitle: String(localized: "All Notes"), action: #selector(AppDelegate.showAllNotes(_:)),
+                     keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: String(localized: "Bring All to Front"),
                      action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")

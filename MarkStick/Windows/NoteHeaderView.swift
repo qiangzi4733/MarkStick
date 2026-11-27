@@ -11,11 +11,11 @@ protocol NoteHeaderViewDelegate: AnyObject {
 /// The top strip of a note. Drag to move, double-click to collapse.
 /// Controls fade in on hover; the pin stays visible while the note floats on top.
 final class NoteHeaderView: NSView {
-    static let height: CGFloat = 28
+    static let height: CGFloat = 32
 
     weak var delegate: NoteHeaderViewDelegate?
 
-    var title = "" { didSet { titleLabel.stringValue = title } }
+    var title = "" { didSet { update() } }
     var isCollapsed = false { didSet { update() } }
     var isFloating = false { didSet { update() } }
     var color: NoteColor = .yellow { didSet { update() } }
@@ -26,6 +26,8 @@ final class NoteHeaderView: NSView {
     private let pinButton = HeaderButton(symbol: "pin")
     private let collapseButton = HeaderButton(symbol: "chevron.up")
     private var isHovering = false { didSet { update() } }
+    /// Name of the button under the mouse, shown in place of the title so controls are discoverable.
+    private var hint: String? { didSet { update() } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -44,20 +46,25 @@ final class NoteHeaderView: NSView {
         }
         pinButton.onClick = { [weak self] in self?.delegate?.headerDidRequestToggleFloating() }
         collapseButton.onClick = { [weak self] in self?.delegate?.headerDidRequestToggleCollapse() }
+        for button in [closeButton, colorButton, pinButton, collapseButton] {
+            button.onHover = { [weak self, weak button] hovering in
+                self?.hint = hovering ? button?.toolTip : nil
+            }
+        }
 
         let trailing = NSStackView(views: [colorButton, pinButton, collapseButton])
-        trailing.spacing = 2
+        trailing.spacing = 4
         for view in [closeButton, titleLabel, trailing] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
         NSLayoutConstraint.activate([
-            closeButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            closeButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             closeButton.centerYAnchor.constraint(equalTo: centerYAnchor),
-            titleLabel.leadingAnchor.constraint(equalTo: closeButton.trailingAnchor, constant: 6),
+            titleLabel.leadingAnchor.constraint(equalTo: closeButton.trailingAnchor, constant: 4),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailing.leadingAnchor, constant: -6),
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-            trailing.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            trailing.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
             trailing.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
         update()
@@ -71,7 +78,17 @@ final class NoteHeaderView: NSView {
         colorButton.isHidden = !showControls
         collapseButton.isHidden = !showControls && !isCollapsed
         pinButton.isHidden = !showControls && !isFloating
-        titleLabel.isHidden = !isCollapsed
+        if let hint, showControls {
+            titleLabel.stringValue = hint
+            titleLabel.textColor = .secondaryLabelColor
+            titleLabel.font = .systemFont(ofSize: 11, weight: .medium)
+            titleLabel.isHidden = false
+        } else {
+            titleLabel.stringValue = title
+            titleLabel.textColor = .labelColor
+            titleLabel.font = .systemFont(ofSize: 12, weight: .semibold)
+            titleLabel.isHidden = !isCollapsed
+        }
 
         colorButton.symbolTint = color.ink
         pinButton.symbol = isFloating ? "pin.fill" : "pin"
@@ -89,7 +106,7 @@ final class NoteHeaderView: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) { isHovering = true }
-    override func mouseExited(with event: NSEvent) { isHovering = false }
+    override func mouseExited(with event: NSEvent) { isHovering = false; hint = nil }
 
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
@@ -102,9 +119,11 @@ final class NoteHeaderView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// A small round icon button with a soft hover highlight.
+/// A round icon button with a soft hover highlight and a roomy click target.
 final class HeaderButton: NSView {
+    static let size: CGFloat = 24
     var onClick: (() -> Void)?
+    var onHover: ((Bool) -> Void)?
     var symbol: String { didSet { if symbol != oldValue { updateImage() } } }
     var symbolTint: NSColor? { didSet { updateImage() } }
     override var toolTip: String? { didSet { setAccessibilityLabel(toolTip) } }
@@ -115,12 +134,12 @@ final class HeaderButton: NSView {
 
     init(symbol: String) {
         self.symbol = symbol
-        super.init(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
+        super.init(frame: NSRect(x: 0, y: 0, width: Self.size, height: Self.size))
         imageView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(imageView)
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: 20),
-            heightAnchor.constraint(equalToConstant: 20),
+            widthAnchor.constraint(equalToConstant: Self.size),
+            heightAnchor.constraint(equalToConstant: Self.size),
             imageView.centerXAnchor.constraint(equalTo: centerXAnchor),
             imageView.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
@@ -132,7 +151,7 @@ final class HeaderButton: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     private func updateImage() {
-        let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .bold)
+        let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
         imageView.image = NSImage(systemSymbolName: symbol, accessibilityDescription: toolTip)?
             .withSymbolConfiguration(config)
         imageView.contentTintColor = symbolTint ?? .secondaryLabelColor
@@ -151,8 +170,8 @@ final class HeaderButton: NSView {
                                        owner: self))
     }
 
-    override func mouseEntered(with event: NSEvent) { isHovering = true }
-    override func mouseExited(with event: NSEvent) { isHovering = false }
+    override func mouseEntered(with event: NSEvent) { isHovering = true; onHover?(true) }
+    override func mouseExited(with event: NSEvent) { isHovering = false; onHover?(false) }
     override func mouseDown(with event: NSEvent) { isPressed = true }
 
     override func mouseUp(with event: NSEvent) {

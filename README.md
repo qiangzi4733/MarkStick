@@ -24,12 +24,16 @@ macOS comes with Stickies: fast, lightweight, always on your desktop — but it 
 
 - **Every note is its own little window** on your desktop; the first line is the title
 - **Liquid Glass** look on macOS 26 (a frosted blur on earlier systems), with soft paper colors
-- **Live Markdown**: headings, bold, italic, strikethrough, inline code, code blocks, quotes, lists and links are styled as you type — the syntax stays visible, so what you type is exactly what's saved
+- **Live Markdown**: headings, bold, italic, strikethrough, inline code, code blocks, quotes, lists, links, rules and tables are styled as you type. Markdown symbols hide on every line except the one you're editing, so a note reads like formatted text while the file keeps exactly what you typed (turn this off in Settings to always see the syntax)
+- **List editing**: Return continues a list, numbered list, task list or quote; Return on an empty item ends it. Tab / Shift-Tab indent and outdent
 - **Clickable task lists**: click `[ ]` to check it off (undo with ⌘Z)
 - **Six colors**; like Stickies, notes stay paper-colored with dark text in dark mode too, so they're always easy to read
 - **Collapse** a note to a single bar, **float it on top**, or make it **translucent**
+- **All Notes** window (⇧⌘L): every note, open or closed, with search; **Arrange Notes** lays out the open notes so none are hidden. New notes are placed in a free spot instead of on top of others
+- **Export** a note as Markdown or plain text, export all notes to a folder, **import** `.md` / `.txt` files, and **print**
+- **Settings** (⌘,): font and size, color and size of new notes, live preview, and whether closing asks first
 - **Autosave**: notes come back exactly where you left them
-- **Nothing gets lost by accident**: closing a note (✕ or ⌘W) asks whether to just close it — reopen it anytime from File ▸ Reopen Closed Note — or delete it, which moves it to the Trash
+- **Nothing gets lost by accident**: closing a note (✕ or ⌘W) asks whether to just close it — reopen it anytime from File ▸ Reopen Closed Note or All Notes — or delete it, which moves it to the Trash. Empty notes close without asking, and you can turn the question off
 - **Your notes are plain `.md` files** — open them in any editor, back them up, sync them
 - **English and Simplified Chinese**, following your system language
 
@@ -46,8 +50,13 @@ Shortcuts follow macOS Stickies, so your muscle memory carries over.
 | Translucent | ⌥⌘T |
 | Yellow / Blue / Green / Pink / Purple / Gray | ⌘1 – ⌘6 |
 | Open a link | ⌘-click |
+| Indent / outdent a list item | Tab / ⇧Tab |
+| All Notes | ⇧⌘L |
+| Export | ⇧⌘E |
+| Print | ⌘P |
+| Settings | ⌘, |
 
-Color, float on top and collapse are also in the note's title bar (hover to show the buttons) and in the right-click menu.
+Color, float on top and collapse are also in the note's title bar (hover to show the buttons; the title bar names each button as you point at it) and in the right-click menu. Drag the grip in the bottom-right corner to resize.
 
 ## Install
 
@@ -108,7 +117,6 @@ docs/                       research notes and release guide
 ## Roadmap
 
 - Global hotkey for a new note, menu bar icon
-- Search across all notes
 - Import from Stickies
 - Choose your own notes folder (for iCloud or Git sync)
 - Signed and notarized builds

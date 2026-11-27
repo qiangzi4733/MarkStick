@@ -4,6 +4,9 @@ import os
 /// Loads and saves notes: one `.md` file per note in `Notes/`, window state in `state.json`.
 @MainActor
 final class NoteStore {
+    /// Posted when a note is added, removed, edited or changes state (for the All Notes window).
+    static let didChangeNotification = Notification.Name("MarkStickNoteStoreDidChange")
+
     private(set) var notes: [Note] = []
 
     let notesURL: URL
@@ -19,7 +22,13 @@ final class NoteStore {
     }
 
     static var defaultRootURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        #if DEBUG
+        // For testing without touching real notes: `-MarkStickDataFolder /some/folder`.
+        if let path = UserDefaults.standard.string(forKey: "MarkStickDataFolder") {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+        #endif
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("MarkStick", isDirectory: true)
     }
 
@@ -62,18 +71,25 @@ final class NoteStore {
 
     // MARK: Changes
 
-    func createNote(frame: CGRect, color: NoteColor = .yellow) -> Note {
+    func createNote(frame: CGRect, color: NoteColor = .yellow, text: String = "") -> Note {
         var state = NoteState(frame: frame)
         state.color = color
-        let note = Note(id: UUID().uuidString, text: "", state: state)
+        let note = Note(id: UUID().uuidString, text: text, state: state)
         notes.append(note)
         saveText(of: note)
         saveState()
+        changed()
         return note
+    }
+
+    private func changed() {
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
     }
 
     /// Saves the note's text after a short pause, so typing doesn't write on every keystroke.
     func textDidChange(_ note: Note) {
+        note.state.modifiedAt = Date()
+        stateDidChange()
         pendingTextSaves[note.id]?.cancel()
         pendingTextSaves[note.id] = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
@@ -83,6 +99,7 @@ final class NoteStore {
     }
 
     func stateDidChange() {
+        changed()
         pendingStateSave?.cancel()
         pendingStateSave = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
@@ -109,6 +126,7 @@ final class NoteStore {
         }
         notes.removeAll { $0 === note }
         saveState()
+        changed()
     }
 
     /// Writes everything still pending. Called before quitting.
@@ -153,7 +171,7 @@ final class NoteStore {
 
     static func defaultFrame(offset: Int = 0) -> CGRect {
         let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = CGSize(width: 300, height: 220)
+        let size = Preferences.shared.noteSize.size
         let step = CGFloat(offset % 10) * 24
         return CGRect(x: visible.minX + 60 + step,
                       y: visible.maxY - 60 - size.height - step,

@@ -51,10 +51,11 @@ final class NoteSurfaceView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func apply(color: NoteColor, translucent: Bool) {
-        // Translucent notes let more of the glass (and the desktop behind it) show through.
-        paper.color = color.paper.withAlphaComponent(translucent ? 0.5 : 0.86)
+        // Translucent notes let more of the desktop show through, but keep the frosted blur,
+        // so text in windows behind (other notes, say) stays blurred and doesn't compete.
+        paper.color = color.paper.withAlphaComponent(translucent ? 0.6 : 0.86)
         if #available(macOS 26.0, *), let glass = material as? NSGlassEffectView {
-            glass.style = translucent ? .clear : .regular
+            glass.style = .regular
         }
     }
 

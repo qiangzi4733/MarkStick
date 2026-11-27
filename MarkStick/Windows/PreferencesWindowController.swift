@@ -1,0 +1,119 @@
+import AppKit
+
+/// The Settings window: editor font, new-note color and size, and behavior.
+final class PreferencesWindowController: NSWindowController {
+    private let prefs = Preferences.shared
+    private let fontPopUp = NSPopUpButton()
+    private let sizePopUp = NSPopUpButton()
+    private let colorPopUp = NSPopUpButton()
+    private let notePopUp = NSPopUpButton()
+    private let hideMarkupBox = NSButton(checkboxWithTitle: String(localized: "Hide Markdown syntax outside the line being edited"),
+                                         target: nil, action: nil)
+    private let askBox = NSButton(checkboxWithTitle: String(localized: "Ask before closing a note"),
+                                  target: nil, action: nil)
+
+    init() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 260),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.title = String(localized: "Settings")
+        window.isReleasedWhenClosed = false
+        super.init(window: window)
+        build(in: window)
+        load()
+        window.center()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private func build(in window: NSWindow) {
+        for style in Preferences.FontStyle.allCases { fontPopUp.addItem(withTitle: style.displayName) }
+        for size in Preferences.fontSizes { sizePopUp.addItem(withTitle: String(localized: "\(Int(size)) pt")) }
+        colorPopUp.addItem(withTitle: String(localized: "Same as Current Note"))
+        colorPopUp.menu?.addItem(.separator())
+        for color in NoteColor.allCases {
+            colorPopUp.addItem(withTitle: color.displayName)
+            colorPopUp.lastItem?.image = color.swatch
+            colorPopUp.lastItem?.representedObject = color.rawValue
+        }
+        for size in Preferences.NoteSize.allCases {
+            let s = size.size
+            notePopUp.addItem(withTitle: String(localized: "\(size.displayName) (\(Int(s.width)) × \(Int(s.height)))"))
+        }
+
+        for control in [fontPopUp, sizePopUp, colorPopUp, notePopUp, hideMarkupBox, askBox] as [NSControl] {
+            control.target = self
+            control.action = #selector(changed(_:))
+        }
+
+        func label(_ text: String) -> NSTextField {
+            let field = NSTextField(labelWithString: text)
+            field.alignment = .right
+            return field
+        }
+        let fontRow = NSStackView(views: [fontPopUp, sizePopUp])
+        let grid = NSGridView(views: [
+            [label(String(localized: "Font:")), fontRow],
+            [label(String(localized: "New note color:")), colorPopUp],
+            [label(String(localized: "New note size:")), notePopUp],
+            [label(String(localized: "Editing:")), hideMarkupBox],
+            [NSGridCell.emptyContentView, askBox],
+        ])
+        grid.rowSpacing = 10
+        grid.columnSpacing = 8
+        grid.column(at: 0).xPlacement = .trailing
+        grid.rowAlignment = .firstBaseline
+        grid.row(at: 3).topPadding = 8
+
+        let content = NSView()
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            grid.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+            grid.trailingAnchor.constraint(lessThanOrEqualTo: content.trailingAnchor, constant: -20),
+            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+        ])
+        window.contentView = content
+        window.setContentSize(content.fittingSize)
+    }
+
+    private func load() {
+        fontPopUp.selectItem(at: Preferences.FontStyle.allCases.firstIndex(of: prefs.fontStyle) ?? 0)
+        sizePopUp.selectItem(at: Preferences.fontSizes.firstIndex(of: prefs.fontSize)
+                             ?? Preferences.fontSizes.firstIndex(of: 14) ?? 0)
+        if let color = prefs.defaultColor,
+           let item = colorPopUp.itemArray.first(where: { $0.representedObject as? String == color.rawValue }) {
+            colorPopUp.select(item)
+        } else {
+            colorPopUp.selectItem(at: 0)
+        }
+        notePopUp.selectItem(at: Preferences.NoteSize.allCases.firstIndex(of: prefs.noteSize) ?? 1)
+        hideMarkupBox.state = prefs.hidesMarkup ? .on : .off
+        askBox.state = prefs.asksBeforeClosing ? .on : .off
+    }
+
+    /// Settings apply right away, like other macOS settings windows.
+    @objc private func changed(_ sender: NSControl) {
+        switch sender {
+        case fontPopUp: prefs.fontStyle = Preferences.FontStyle.allCases[fontPopUp.indexOfSelectedItem]
+        case sizePopUp: prefs.fontSize = Preferences.fontSizes[sizePopUp.indexOfSelectedItem]
+        case colorPopUp: prefs.defaultColor = NoteColor(rawValue: colorPopUp.selectedItem?.representedObject as? String ?? "")
+        case notePopUp: prefs.noteSize = Preferences.NoteSize.allCases[notePopUp.indexOfSelectedItem]
+        case hideMarkupBox: prefs.hidesMarkup = hideMarkupBox.state == .on
+        case askBox: prefs.asksBeforeClosing = askBox.state == .on
+        default: break
+        }
+    }
+
+    /// File ▸ Close (⌘W) closes this window too.
+    @objc func closeNote(_ sender: Any?) {
+        window?.performClose(sender)
+    }
+
+    /// Shows the window with current values (the close prompt can change them meanwhile).
+    func present() {
+        load()
+        showWindow(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+}

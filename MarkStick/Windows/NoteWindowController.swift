@@ -16,6 +16,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     private let header = NoteHeaderView()
     private let scrollView: NSScrollView
     private let textView: NoteTextView
+    private let resizeGrip = ResizeGripView()
+    /// Where Markdown markers are currently shown (the lines being edited).
+    private var revealedRange: NSRange?
+    private var isPrinting = false
 
     init(note: Note, store: NoteStore) {
         self.note = note
@@ -27,9 +31,12 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         buildContent(in: window)
         textView.delegate = self
         textView.noteMenuItems = { [weak self] in self?.noteMenuItems() ?? [] }
+        textView.onMouseUp = { [weak self] in self?.revealSelectedLines() }
         textView.string = note.text
         restyle()
         applyState()
+        NotificationCenter.default.addObserver(self, selector: #selector(preferencesDidChange(_:)),
+                                               name: Preferences.didChangeNotification, object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -38,7 +45,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         window.contentView = surface
         let content = surface.contentView
         header.delegate = self
-        for view in [header, scrollView] as [NSView] {
+        for view in [header, scrollView, resizeGrip] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
@@ -50,7 +57,11 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
             scrollView.topAnchor.constraint(equalTo: header.bottomAnchor),
             scrollView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -6),
+            scrollView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -8),
+            resizeGrip.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -3),
+            resizeGrip.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -3),
+            resizeGrip.widthAnchor.constraint(equalToConstant: ResizeGripView.size),
+            resizeGrip.heightAnchor.constraint(equalToConstant: ResizeGripView.size),
         ])
     }
 
@@ -71,6 +82,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         guard let window else { return }
         let collapsed = note.state.isCollapsed
         scrollView.isHidden = collapsed
+        resizeGrip.isHidden = collapsed
         header.isCollapsed = collapsed
         if collapsed {
             window.minSize = NSSize(width: NoteWindow.minimumSize.width, height: NoteHeaderView.height)
@@ -95,10 +107,25 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         store.stateDidChange()
     }
 
+    /// Markers show on the lines with the selection while the note is being edited,
+    /// and everywhere if live preview is off.
+    private func currentRevealRange() -> NSRange? {
+        let text = textView.string as NSString
+        if !Preferences.shared.hidesMarkup { return NSRange(location: 0, length: text.length) }
+        guard !isPrinting, window?.isKeyWindow == true else { return nil }
+        let selection = textView.selectedRange()
+        guard NSMaxRange(selection) <= text.length else { return nil }
+        return text.paragraphRange(for: selection)
+    }
+
     private func restyle() {
-        guard let storage = textView.textStorage else { return }
-        MarkdownHighlighter.highlight(storage)
-        textView.updateTypingAttributes()
+        revealedRange = currentRevealRange()
+        textView.restyle(revealing: revealedRange)
+    }
+
+    @objc private func preferencesDidChange(_ notification: Notification) {
+        textView.font = MarkdownHighlighter.baseFont
+        restyle()
     }
 
     /// Note commands shared by the right-click menu: color, pin, collapse, translucency.
@@ -116,6 +143,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
             NSMenuItem(title: String(localized: "Float on Top"), action: #selector(toggleFloating(_:)), keyEquivalent: ""),
             NSMenuItem(title: String(localized: "Translucent"), action: #selector(toggleTranslucent(_:)), keyEquivalent: ""),
             NSMenuItem(title: String(localized: "Collapse"), action: #selector(toggleCollapsed(_:)), keyEquivalent: ""),
+            NSMenuItem(title: String(localized: "Export…"), action: #selector(exportNote(_:)), keyEquivalent: ""),
         ]
         items.dropFirst().forEach { $0.target = self }
         return items
@@ -135,14 +163,17 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     }
 
     /// Asks whether to close (keep) or delete the note, like Stickies asks before discarding.
-    /// An empty note is simply discarded.
+    /// An empty note is simply discarded; with "Don't ask again" a note just closes.
     @objc func closeNote(_ sender: Any?) {
         if note.isEmpty {
             window?.orderOut(nil)
             delegate?.noteWindowControllerDidDelete(self)
             return
         }
+        guard Preferences.shared.asksBeforeClosing else { return hide() }
         let alert = NSAlert()
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = String(localized: "Don’t ask again (just close notes)")
         alert.messageText = String(localized: "Close “\(note.title)”?")
         alert.informativeText = String(localized: "Closing keeps the note: reopen it anytime from File ▸ Reopen Closed Note. Deleting moves it to the Trash.")
         alert.addButton(withTitle: String(localized: "Close"))
@@ -150,7 +181,11 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         delete.hasDestructiveAction = true
         let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
         cancel.keyEquivalent = "\u{1b}"
-        switch alert.runModal() {
+        let response = alert.runModal()
+        if response == .alertFirstButtonReturn, alert.suppressionButton?.state == .on {
+            Preferences.shared.asksBeforeClosing = false
+        }
+        switch response {
         case .alertFirstButtonReturn:
             hide()
         case .alertSecondButtonReturn:
@@ -162,7 +197,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     }
 
     /// Hides the note but keeps its file.
-    private func hide() {
+    func hide() {
         note.state.isOpen = false
         stateChanged()
         window?.orderOut(nil)
@@ -184,6 +219,35 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     }
 
     // MARK: Note commands
+
+    @objc func exportNote(_ sender: Any?) {
+        NoteExporter.export(note, from: window)
+    }
+
+    /// Prints the note as it reads: markers hidden, on white paper.
+    @objc func printNote(_ sender: Any?) {
+        isPrinting = true
+        restyle()
+        let info = NSPrintInfo.shared.copy() as! NSPrintInfo
+        info.horizontalPagination = .fit
+        info.isVerticallyCentered = false
+        let operation = NSPrintOperation(view: textView, printInfo: info)
+        operation.jobTitle = NoteExporter.fileName(for: note)
+        operation.run()
+        isPrinting = false
+        restyle()
+    }
+
+    /// Shows the note: expands it if collapsed and brings it to the front for editing.
+    func reveal() {
+        if note.state.isCollapsed { toggleCollapsed(nil) }
+        show(makeKey: true)
+    }
+
+    /// Moves the note without saving each step separately (used by Arrange Notes).
+    func move(to frame: CGRect) {
+        window?.setFrame(frame, display: true, animate: true)
+    }
 
     @objc func setNoteColor(_ sender: NSMenuItem) {
         guard NoteColor.allCases.indices.contains(sender.tag) else { return }
@@ -232,6 +296,17 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
 
     // MARK: NSWindowDelegate
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        // A click into the text shows the markers when the button is released (see `onMouseUp`).
+        if NSEvent.pressedMouseButtons & 1 == 0 { restyle() }
+        resizeGrip.isEmphasized = true
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        restyle()
+        resizeGrip.isEmphasized = false
+    }
+
     func windowDidMove(_ notification: Notification) {
         guard let window else { return }
         note.state.frame = window.frame
@@ -261,7 +336,17 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
 
     func textViewDidChangeSelection(_ notification: Notification) {
         guard !textView.hasMarkedText() else { return }
-        textView.updateTypingAttributes()
+        guard !textView.isTrackingMouse else { return }
+        revealSelectedLines()
+    }
+
+    /// Moving to another line hides the markers of the old one and shows the new one's.
+    private func revealSelectedLines() {
+        if currentRevealRange() != revealedRange {
+            restyle()
+        } else {
+            textView.updateTypingAttributes()
+        }
     }
 }
 

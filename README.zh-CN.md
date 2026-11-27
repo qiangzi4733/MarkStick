@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/screenshot-zh.jpg" alt="桌面上的 MarkStick 便签：带勾选任务的购物清单、含代码的发布清单、带引用和链接的灵感、折叠起来的阅读清单，以及站会便签">
+  <img src="docs/images/screenshot-0.2-zh.jpg" alt="桌面上的 MarkStick 便签（实时预览）：带勾选任务的购物清单、含代码块的发布清单、带引用、列表和链接的灵感、折叠起来的阅读清单、预算表格，以及正在编辑的站会便签（只有当前行显示 Markdown 符号）">
 </p>
 
 ---

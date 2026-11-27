@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/screenshot-en.jpg" alt="MarkStick notes on the desktop: a grocery list with checked tasks, a release checklist with code, ideas with a quote and a link, a collapsed reading list, and a standup note">
+  <img src="docs/images/screenshot-0.2-en.jpg" alt="MarkStick notes on the desktop with live preview: a grocery list with checked tasks, a release checklist with a code block, ideas with a quote, bullets and a link, a collapsed reading list, a budget table, and a standup note being edited, where only the current line shows its Markdown symbols">
 </p>
 
 ---

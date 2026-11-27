@@ -1,0 +1,91 @@
+import AppKit
+
+/// The note editor: plain Markdown text, styled live, with clickable task boxes and ⌘-click links.
+final class NoteTextView: NSTextView {
+
+    /// Configures a text view for Markdown editing inside a transparent scroll view.
+    static func makeScrollable() -> (NSScrollView, NoteTextView) {
+        let scrollView = NSScrollView()
+        scrollView.drawsBackground = false
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.borderType = .noBorder
+
+        let textView = NoteTextView(frame: .zero)
+        textView.minSize = .zero
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+        textView.textContainerInset = NSSize(width: 6, height: 6)
+
+        textView.drawsBackground = false
+        textView.isRichText = false
+        textView.importsGraphics = false
+        textView.allowsUndo = true
+        textView.usesFindBar = true
+        textView.isIncrementalSearchingEnabled = true
+        textView.font = MarkdownHighlighter.baseFont
+        textView.typingAttributes = MarkdownHighlighter.baseAttributes
+
+        // Smart substitutions break Markdown syntax (e.g. quotes in code, "--" in rules).
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.isAutomaticSpellingCorrectionEnabled = false
+        textView.isAutomaticLinkDetectionEnabled = false
+        textView.isAutomaticDataDetectionEnabled = false
+        textView.isContinuousSpellCheckingEnabled = false
+        textView.isAutomaticTextCompletionEnabled = false
+        textView.smartInsertDeleteEnabled = false
+
+        scrollView.documentView = textView
+        return (scrollView, textView)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let index = characterIndexForInsertion(at: point)
+
+        if let box = taskBox(near: index) {
+            toggleTask(at: box)
+            return
+        }
+        if event.modifierFlags.contains(.command), let url = link(near: index) {
+            NSWorkspace.shared.open(url)
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    private func attribute(_ key: NSAttributedString.Key, near index: Int) -> Any? {
+        guard let storage = textStorage else { return nil }
+        // The insertion point can sit just after the clicked character.
+        for i in [index, index - 1] where i >= 0 && i < storage.length {
+            if let value = storage.attribute(key, at: i, effectiveRange: nil) { return value }
+        }
+        return nil
+    }
+
+    private func taskBox(near index: Int) -> Int? {
+        attribute(.markStickTaskBox, near: index) as? Int
+    }
+
+    private func link(near index: Int) -> URL? {
+        guard let string = attribute(.markStickURL, near: index) as? String else { return nil }
+        return URL(string: string)
+    }
+
+    /// Flips `[ ]` ↔ `[x]` as a normal, undoable edit.
+    private func toggleTask(at boxLocation: Int) {
+        let mark = NSRange(location: boxLocation + 1, length: 1)
+        guard let storage = textStorage, NSMaxRange(mark) <= storage.length else { return }
+        let current = (storage.string as NSString).substring(with: mark)
+        let replacement = current == " " ? "x" : " "
+        if shouldChangeText(in: mark, replacementString: replacement) {
+            storage.replaceCharacters(in: mark, with: replacement)
+            didChangeText()
+        }
+    }
+}

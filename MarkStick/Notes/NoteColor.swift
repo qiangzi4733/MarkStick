@@ -1,6 +1,7 @@
 import AppKit
 
 /// The six note colors, matching the set (and ⌘1–⌘6 order) of macOS Stickies.
+/// Like Stickies, notes stay paper-colored with dark text in both light and dark mode.
 enum NoteColor: String, Codable, CaseIterable, Sendable {
     case yellow, blue, green, pink, purple, gray
 
@@ -15,38 +16,20 @@ enum NoteColor: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// The vivid base color; adapts to light and dark appearance.
-    var base: NSColor {
-        let (light, dark) = rgb
-        return NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return Self.color(isDark ? dark : light)
-        }
-    }
+    /// The note's paper color, laid over the glass.
+    var paper: NSColor { Self.color(rgb.paper) }
 
-    /// Tint laid over the glass (or blur) behind the note.
-    func surfaceTint(translucent: Bool) -> NSColor {
-        let (light, dark) = rgb
-        return NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let alpha: CGFloat = switch (isDark, translucent) {
-            case (false, false): 0.62
-            case (false, true): 0.30
-            case (true, false): 0.42
-            case (true, true): 0.20
-            }
-            return Self.color(isDark ? dark : light).withAlphaComponent(alpha)
-        }
-    }
+    /// A deeper shade of the color, for swatches and the header color button.
+    var ink: NSColor { Self.color(rgb.ink) }
 
-    /// Round swatch for menus and the header color button.
+    /// Round swatch for menus.
     var swatch: NSImage {
-        let fill = Self.color(rgb.light)
+        let fill = ink
         return NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
             let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5))
             fill.setFill()
             circle.fill()
-            NSColor.black.withAlphaComponent(0.18).setStroke()
+            NSColor.black.withAlphaComponent(0.15).setStroke()
             circle.lineWidth = 1
             circle.stroke()
             return true
@@ -55,14 +38,14 @@ enum NoteColor: String, Codable, CaseIterable, Sendable {
 
     private typealias RGB = (r: CGFloat, g: CGFloat, b: CGFloat)
 
-    private var rgb: (light: RGB, dark: RGB) {
+    private var rgb: (paper: RGB, ink: RGB) {
         switch self {
-        case .yellow: ((255, 221, 87), (214, 168, 20))
-        case .blue: ((120, 190, 255), (40, 110, 210))
-        case .green: ((128, 222, 140), (36, 150, 72))
-        case .pink: ((255, 150, 180), (200, 70, 110))
-        case .purple: ((186, 160, 255), (120, 80, 210))
-        case .gray: ((205, 208, 214), (110, 112, 118))
+        case .yellow: ((255, 240, 150), (245, 196, 30))
+        case .blue: ((190, 226, 255), (64, 156, 245))
+        case .green: ((200, 240, 182), (76, 190, 90))
+        case .pink: ((255, 208, 218), (240, 110, 150))
+        case .purple: ((218, 208, 255), (150, 115, 235))
+        case .gray: ((232, 232, 235), (150, 152, 160))
         }
     }
 

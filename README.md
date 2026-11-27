@@ -12,6 +12,10 @@
   <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
+<p align="center">
+  <img src="docs/images/screenshot-en.jpg" alt="MarkStick notes on the desktop: a grocery list with checked tasks, a release checklist with code, ideas with a quote and a link, a collapsed reading list, and a standup note">
+</p>
+
 ---
 
 macOS comes with Stickies: fast, lightweight, always on your desktop — but it doesn't speak Markdown, and your notes are locked in a private RTF format. MarkStick keeps the "sticky note on the desktop" feel and adds live Markdown and open storage.
@@ -19,13 +23,13 @@ macOS comes with Stickies: fast, lightweight, always on your desktop — but it 
 ## Features
 
 - **Every note is its own little window** on your desktop; the first line is the title
-- **Liquid Glass** look on macOS 26, tinted with the note color (a frosted blur on earlier systems)
+- **Liquid Glass** look on macOS 26 (a frosted blur on earlier systems), with soft paper colors
 - **Live Markdown**: headings, bold, italic, strikethrough, inline code, code blocks, quotes, lists and links are styled as you type — the syntax stays visible, so what you type is exactly what's saved
 - **Clickable task lists**: click `[ ]` to check it off (undo with ⌘Z)
-- **Six colors** with light and dark variants
+- **Six colors**; like Stickies, notes stay paper-colored with dark text in dark mode too, so they're always easy to read
 - **Collapse** a note to a single bar, **float it on top**, or make it **translucent**
 - **Autosave**: notes come back exactly where you left them
-- **Closing isn't deleting**: ⌘W just puts a note away (reopen it from File ▸ Reopen Closed Note); deleting moves it to the Trash
+- **Nothing gets lost by accident**: closing a note (✕ or ⌘W) asks whether to just close it — reopen it anytime from File ▸ Reopen Closed Note — or delete it, which moves it to the Trash
 - **Your notes are plain `.md` files** — open them in any editor, back them up, sync them
 - **English and Simplified Chinese**, following your system language
 
@@ -36,7 +40,7 @@ Shortcuts follow macOS Stickies, so your muscle memory carries over.
 | Action | Shortcut |
 |---|---|
 | New note | ⌘N |
-| Close (put away) note | ⌘W |
+| Close or delete note (asks first) | ⌘W |
 | Collapse / expand | ⌘M or double-click the title bar |
 | Float on top | ⌥⌘F |
 | Translucent | ⌥⌘T |

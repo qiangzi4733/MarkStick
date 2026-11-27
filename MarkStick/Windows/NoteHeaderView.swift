@@ -73,7 +73,7 @@ final class NoteHeaderView: NSView {
         pinButton.isHidden = !showControls && !isFloating
         titleLabel.isHidden = !isCollapsed
 
-        colorButton.symbolTint = color.base
+        colorButton.symbolTint = color.ink
         pinButton.symbol = isFloating ? "pin.fill" : "pin"
         pinButton.symbolTint = isFloating ? .controlAccentColor : nil
         pinButton.toolTip = isFloating ? String(localized: "Stop Floating on Top") : String(localized: "Float on Top")

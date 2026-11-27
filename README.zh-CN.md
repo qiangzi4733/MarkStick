@@ -1,0 +1,118 @@
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="MarkStick 图标">
+</p>
+
+<h1 align="center">MarkStick</h1>
+
+<p align="center">
+  支持 Markdown 的 macOS 桌面便签：保留系统便笺的简单，加上 Markdown 和普通 <code>.md</code> 文件存储。
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <b>简体中文</b>
+</p>
+
+---
+
+macOS 自带的"便笺"（Stickies）轻巧、随手可用，一直待在桌面上，但它不支持 Markdown，便签也被锁在私有的 RTF 格式里。MarkStick 保留了"桌面小便签"的体验，补上了实时 Markdown 和开放的文件存储。
+
+## 特性
+
+- **每张便签都是桌面上的一个小窗口**，第一行即标题
+- macOS 26 上采用 **Liquid Glass 玻璃质感**，按便签颜色着色（旧系统使用毛玻璃效果）
+- **实时 Markdown**：标题、粗体、斜体、删除线、行内代码、代码块、引用、列表、链接边写边渲染；语法符号保留可见，保存的就是你输入的原文
+- **可点击的任务列表**：点击 `[ ]` 即可勾选（⌘Z 撤销）
+- **六种颜色**，自动适配浅色和深色模式
+- 可**折叠**成一条、**浮在最前**、设为**半透明**
+- **自动保存**：重新打开后便签回到原来的位置
+- **关闭不等于删除**：⌘W 只是收起便签（可从"文件 ▸ 重新打开便签"找回）；删除会移到废纸篓
+- **每张便签都是普通的 `.md` 文件**，可以用任何编辑器打开、备份和同步
+- **简体中文和英文界面**，跟随系统语言
+
+## 快捷键
+
+快捷键沿用系统"便笺"，老用户无需重新适应。
+
+| 操作 | 快捷键 |
+|---|---|
+| 新建便签 | ⌘N |
+| 关闭（收起）便签 | ⌘W |
+| 折叠 / 展开 | ⌘M，或双击标题栏 |
+| 浮在最前 | ⌥⌘F |
+| 半透明 | ⌥⌘T |
+| 黄 / 蓝 / 绿 / 粉 / 紫 / 灰 | ⌘1 – ⌘6 |
+| 打开链接 | ⌘ + 点击 |
+
+颜色、浮在最前、折叠也可以通过便签标题栏（鼠标悬停时显示按钮）和右键菜单操作。
+
+## 安装
+
+1. 从 [Releases](https://github.com/qiangzi4733/MarkStick/releases) 下载 `MarkStick-x.y.z.dmg`。
+2. 打开后把 **MarkStick** 拖到"应用程序"文件夹。
+3. 首次打开时，macOS 会提示无法验证开发者，因为 MarkStick 目前还没有经过 Apple 公证。仍要打开的话，可以：
+   - 打开"**系统设置 ▸ 隐私与安全性**"，向下滚动，在 MarkStick 旁点击"**仍要打开**"；或者
+   - 在"终端"中运行：
+
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/MarkStick.app
+     ```
+
+需要 macOS 14 Sonoma 或更高版本；Liquid Glass 效果需要 macOS 26 Tahoe。
+
+## 便签存放位置
+
+```
+~/Library/Application Support/MarkStick/
+├── Notes/        每张便签一个 .md 文件
+└── state.json    窗口位置、颜色、折叠和置顶状态
+```
+
+## 从源码构建
+
+需要 macOS 14+、Xcode 26+ 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。Xcode 工程由 `project.yml` 生成，不提交到仓库。
+
+```bash
+brew install xcodegen
+```
+
+```bash
+xcodegen generate && open MarkStick.xcodeproj
+```
+
+然后在 Xcode 中按 ⌘R 运行。命令行构建：
+
+```bash
+xcodebuild -project MarkStick.xcodeproj -scheme MarkStick -configuration Debug -derivedDataPath build build
+```
+
+打包发布版本（在 `dist/` 中生成 `.dmg` 和 `.zip`）请参阅 [docs/RELEASING.md](docs/RELEASING.md)。
+
+## 项目结构
+
+```
+MarkStick/
+├── App/                    应用入口、AppDelegate、菜单栏
+├── Notes/                  便签模型、颜色、文件存储
+├── Editor/                 Markdown 编辑器与实时渲染
+├── Windows/                便签窗口、玻璃背景、标题栏
+├── AppIcon.icon            Liquid Glass 应用图标（Icon Composer 格式）
+└── Localizable.xcstrings   中英文文案
+scripts/                    图标生成与发布打包脚本
+docs/                       调研笔记与发布指南
+```
+
+## 路线图
+
+- 全局快捷键新建便签、菜单栏图标
+- 搜索全部便签
+- 从系统"便笺"导入
+- 自选便签存储目录（方便 iCloud 或 Git 同步）
+- 签名并经过 Apple 公证的版本
+
+## 参与贡献
+
+欢迎提交 Issue 和 Pull Request。请让每次改动保持小而聚焦；涉及界面的改动，提交前请实际运行检查。
+
+## 许可证
+
+[MIT](LICENSE)

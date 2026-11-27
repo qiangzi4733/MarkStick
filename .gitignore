@@ -1,5 +1,8 @@
 # macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
 
 # Xcode project is generated from project.yml by XcodeGen
 *.xcodeproj/
@@ -9,6 +12,12 @@
 build/
 DerivedData/
 *.xcresult
+*.xcarchive
+
+# Release artifacts (uploaded to GitHub Releases, not committed)
+dist/
+*.dmg
+*.zip
 
 # Xcode user data
 xcuserdata/
@@ -17,6 +26,11 @@ xcuserdata/
 # Swift Package Manager
 .build/
 .swiftpm/
+
+# Editors
+.vscode/
+.idea/
+*.swp
 
 # Local Claude Code settings
 .claude/settings.local.json

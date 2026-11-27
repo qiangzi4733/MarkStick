@@ -1,34 +1,75 @@
-# MarkStick
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="MarkStick icon">
+</p>
 
-> Markdown sticky notes for macOS — the simplicity of Stickies, with Markdown and plain `.md` files.
+<h1 align="center">MarkStick</h1>
 
-MarkStick 是一个支持 Markdown 的 macOS 桌面便签应用。它保留了系统自带"便笺"（Stickies）随手即用的体验，并补上了 Markdown 和开放的文件存储。
+<p align="center">
+  Markdown sticky notes for macOS — the simplicity of Stickies, with Markdown and plain <code>.md</code> files.
+</p>
 
-## 特性（开发中）
+<p align="center">
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-- 每张便签是一个独立的桌面小窗口，第一行即标题
-- macOS 26 Liquid Glass 玻璃质感（旧系统自动退回毛玻璃效果），按便签颜色着色
-- 边写边渲染 Markdown：标题、粗体、斜体、删除线、行内代码、代码块、引用、列表、链接
-- 可点击勾选的任务列表 `- [ ]`
-- 六种便签颜色（⌘1–⌘6），支持深色模式
-- 双击标题栏或 ⌘M 折叠为一条；⌥⌘F 浮在最前；⌥⌘T 半透明
-- 标题栏悬停按钮和右键菜单都能改颜色、置顶、折叠
-- 简体中文和英文界面，跟随系统语言
-- 自动保存；重启后便签回到原来的位置
-- **关闭不等于删除**：⌘W 只是收起，可从"文件 → 重新打开便签"找回；删除会移到废纸篓
-- 每张便签就是一个普通的 `.md` 文件，可以用任何编辑器打开，也方便同步
+---
 
-## 数据存放位置
+macOS comes with Stickies: fast, lightweight, always on your desktop — but it doesn't speak Markdown, and your notes are locked in a private RTF format. MarkStick keeps the "sticky note on the desktop" feel and adds live Markdown and open storage.
+
+## Features
+
+- **Every note is its own little window** on your desktop; the first line is the title
+- **Liquid Glass** look on macOS 26, tinted with the note color (a frosted blur on earlier systems)
+- **Live Markdown**: headings, bold, italic, strikethrough, inline code, code blocks, quotes, lists and links are styled as you type — the syntax stays visible, so what you type is exactly what's saved
+- **Clickable task lists**: click `[ ]` to check it off (undo with ⌘Z)
+- **Six colors** with light and dark variants
+- **Collapse** a note to a single bar, **float it on top**, or make it **translucent**
+- **Autosave**: notes come back exactly where you left them
+- **Closing isn't deleting**: ⌘W just puts a note away (reopen it from File ▸ Reopen Closed Note); deleting moves it to the Trash
+- **Your notes are plain `.md` files** — open them in any editor, back them up, sync them
+- **English and Simplified Chinese**, following your system language
+
+## Keyboard shortcuts
+
+Shortcuts follow macOS Stickies, so your muscle memory carries over.
+
+| Action | Shortcut |
+|---|---|
+| New note | ⌘N |
+| Close (put away) note | ⌘W |
+| Collapse / expand | ⌘M or double-click the title bar |
+| Float on top | ⌥⌘F |
+| Translucent | ⌥⌘T |
+| Yellow / Blue / Green / Pink / Purple / Gray | ⌘1 – ⌘6 |
+| Open a link | ⌘-click |
+
+Color, float on top and collapse are also in the note's title bar (hover to show the buttons) and in the right-click menu.
+
+## Install
+
+1. Download `MarkStick-x.y.z.dmg` from [Releases](https://github.com/qiangzi4733/MarkStick/releases).
+2. Open it and drag **MarkStick** into **Applications**.
+3. The first time you open it, macOS will say it can't verify the developer, because MarkStick isn't notarized by Apple yet. To open it anyway:
+   - Open **System Settings ▸ Privacy & Security**, scroll down, and click **Open Anyway** next to MarkStick; or
+   - run this in Terminal:
+
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/MarkStick.app
+     ```
+
+Requires macOS 14 Sonoma or later. Liquid Glass needs macOS 26 Tahoe.
+
+## Where your notes live
 
 ```
 ~/Library/Application Support/MarkStick/
-├── Notes/          每张便签一个 .md 文件
-└── state.json      窗口位置、颜色、置顶等状态
+├── Notes/        one .md file per note
+└── state.json    window position, color, collapsed / floating state
 ```
 
-## 从源码构建
+## Build from source
 
-需要 macOS 14+、Xcode 16+ 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。
+You need macOS 14+, Xcode 26+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The Xcode project is generated from `project.yml` and is not checked in.
 
 ```bash
 brew install xcodegen
@@ -38,28 +79,40 @@ brew install xcodegen
 xcodegen generate && open MarkStick.xcodeproj
 ```
 
-Xcode 工程由 `project.yml` 生成，不提交到仓库。新增源文件后重新运行 `xcodegen generate` 即可。
-
-命令行构建：
+Then press ⌘R in Xcode. To build from the command line:
 
 ```bash
 xcodebuild -project MarkStick.xcodeproj -scheme MarkStick -configuration Debug -derivedDataPath build build
 ```
 
-## 项目结构
+To package a release (`.dmg` and `.zip` in `dist/`), see [docs/RELEASING.md](docs/RELEASING.md).
+
+## Project layout
 
 ```
 MarkStick/
-├── App/        应用入口、AppDelegate、主菜单
-├── Notes/      便签模型、颜色、文件存储
-├── Editor/     Markdown 编辑器与语法渲染
-├── Windows/    便签窗口、玻璃背景与标题栏
-├── AppIcon.icon        Liquid Glass 应用图标（Icon Composer 格式）
-└── Localizable.xcstrings  中英文文案
-scripts/        工具脚本（render-icon.swift 生成图标图层）
-docs/research/  前期调研
+├── App/                    entry point, app delegate, menu bar
+├── Notes/                  note model, colors, file storage
+├── Editor/                 Markdown editor and live styling
+├── Windows/                note window, glass surface, title bar
+├── AppIcon.icon            Liquid Glass app icon (Icon Composer format)
+└── Localizable.xcstrings   English and Chinese strings
+scripts/                    icon rendering and release packaging
+docs/                       research notes and release guide
 ```
 
-## 许可证
+## Roadmap
+
+- Global hotkey for a new note, menu bar icon
+- Search across all notes
+- Import from Stickies
+- Choose your own notes folder (for iCloud or Git sync)
+- Signed and notarized builds
+
+## Contributing
+
+Issues and pull requests are welcome. Please keep changes small and focused, and run the app to check UI changes before submitting.
+
+## License
 
 [MIT](LICENSE)

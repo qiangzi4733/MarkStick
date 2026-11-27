@@ -39,6 +39,13 @@ final class NoteSurfaceView: NSView {
         material.frame = bounds
         material.autoresizingMask = [.width, .height]
         addSubview(material)
+
+        // Clip everything — glass, paper and content — to one continuous rounded shape,
+        // so no square corner of the glass backdrop shows and the window shadow follows the curve.
+        wantsLayer = true
+        layer?.cornerRadius = Self.cornerRadius
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -64,13 +71,12 @@ final class NoteSurfaceView: NSView {
     }
 }
 
-/// Fills itself with the note's paper color, clipped to the note's rounded corners.
+/// Fills itself with the note's paper color (the surface clips it to the rounded shape).
 private final class PaperView: NSView {
     var color: NSColor = .clear { didSet { needsDisplay = true } }
 
     override func draw(_ dirtyRect: NSRect) {
         color.setFill()
-        let radius = NoteSurfaceView.cornerRadius
-        NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
+        bounds.fill()
     }
 }

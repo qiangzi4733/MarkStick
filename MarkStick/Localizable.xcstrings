@@ -66,6 +66,22 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
     "Close Note": {
       "localizations": {
         "en": {
@@ -78,6 +94,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭便签"
+          }
+        }
+      }
+    },
+    "Close “%@”?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close “%@”?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭“%@”？"
+          }
+        }
+      }
+    },
+    "Closing keeps the note: reopen it anytime from File ▸ Reopen Closed Note. Deleting moves it to the Trash.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closing keeps the note: reopen it anytime from File ▸ Reopen Closed Note. Deleting moves it to the Trash."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭后便签会保留，可随时从“文件 ▸ 重新打开便签”找回；删除会将它移到废纸篓。"
           }
         }
       }
@@ -158,6 +206,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "剪切"
+          }
+        }
+      }
+    },
+    "Delete Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Note"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除便签"
           }
         }
       }

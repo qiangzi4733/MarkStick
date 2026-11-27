@@ -98,7 +98,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     private func restyle() {
         guard let storage = textView.textStorage else { return }
         MarkdownHighlighter.highlight(storage)
-        textView.typingAttributes = MarkdownHighlighter.baseAttributes
+        textView.updateTypingAttributes()
     }
 
     /// Note commands shared by the right-click menu: color, pin, collapse, translucency.
@@ -134,13 +134,35 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         NSApp.addWindowsItem(window, title: note.title, filename: false)
     }
 
-    /// Hides the note but keeps its file. An empty note is simply discarded.
+    /// Asks whether to close (keep) or delete the note, like Stickies asks before discarding.
+    /// An empty note is simply discarded.
     @objc func closeNote(_ sender: Any?) {
         if note.isEmpty {
             window?.orderOut(nil)
             delegate?.noteWindowControllerDidDelete(self)
             return
         }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Close “\(note.title)”?")
+        alert.informativeText = String(localized: "Closing keeps the note: reopen it anytime from File ▸ Reopen Closed Note. Deleting moves it to the Trash.")
+        alert.addButton(withTitle: String(localized: "Close"))
+        let delete = alert.addButton(withTitle: String(localized: "Delete Note"))
+        delete.hasDestructiveAction = true
+        let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
+        cancel.keyEquivalent = "\u{1b}"
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            hide()
+        case .alertSecondButtonReturn:
+            window?.orderOut(nil)
+            delegate?.noteWindowControllerDidDelete(self)
+        default:
+            break
+        }
+    }
+
+    /// Hides the note but keeps its file.
+    private func hide() {
         note.state.isOpen = false
         stateChanged()
         window?.orderOut(nil)
@@ -227,10 +249,19 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     // MARK: NSTextViewDelegate
 
     func textDidChange(_ notification: Notification) {
+        // While an input method is composing (e.g. pinyin), leave the text alone:
+        // restyling would reset the composing text's look and can disturb the input method.
+        // A final change arrives when the text is committed.
+        guard !textView.hasMarkedText() else { return }
         note.text = textView.string
         restyle()
         updateTitle()
         store.textDidChange(note)
+    }
+
+    func textViewDidChangeSelection(_ notification: Notification) {
+        guard !textView.hasMarkedText() else { return }
+        textView.updateTypingAttributes()
     }
 }
 

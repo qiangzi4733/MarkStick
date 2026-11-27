@@ -5,6 +5,27 @@ final class NoteTextView: NSTextView {
     /// Note commands (color, pin, collapse…) placed at the top of the right-click menu.
     var noteMenuItems: (() -> [NSMenuItem])?
 
+    /// New text (including input-method text still being composed, e.g. pinyin) takes the
+    /// font of the text right before the caret, so typing in a heading stays heading-sized.
+    func updateTypingAttributes() {
+        guard let storage = textStorage else { return }
+        var attributes = MarkdownHighlighter.baseAttributes
+        let location = selectedRange().location
+        let text = storage.string as NSString
+        var source: Int?
+        if location > 0, location - 1 < storage.length,
+           !CharacterSet.newlines.contains(UnicodeScalar(text.character(at: location - 1)) ?? " ") {
+            source = location - 1
+        } else if location < storage.length,
+                  !CharacterSet.newlines.contains(UnicodeScalar(text.character(at: location)) ?? " ") {
+            source = location
+        }
+        if let source, let font = storage.attribute(.font, at: source, effectiveRange: nil) as? NSFont {
+            attributes[.font] = font
+        }
+        typingAttributes = attributes
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
         guard let items = noteMenuItems?(), !items.isEmpty else { return menu }

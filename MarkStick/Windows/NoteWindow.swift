@@ -2,7 +2,7 @@ import AppKit
 
 /// A borderless, resizable note window. The thin title strip is drawn by `TitleBarView`.
 final class NoteWindow: NSWindow {
-    static let minimumSize = NSSize(width: 160, height: 80)
+    static let minimumSize = NSSize(width: 180, height: 96)
 
     init(frame: NSRect) {
         super.init(contentRect: frame, styleMask: [.borderless, .resizable], backing: .buffered, defer: false)

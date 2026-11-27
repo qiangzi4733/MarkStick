@@ -2,6 +2,18 @@ import AppKit
 
 /// The note editor: plain Markdown text, styled live, with clickable task boxes and ⌘-click links.
 final class NoteTextView: NSTextView {
+    /// Note commands (color, pin, collapse…) placed at the top of the right-click menu.
+    var noteMenuItems: (() -> [NSMenuItem])?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        guard let items = noteMenuItems?(), !items.isEmpty else { return menu }
+        menu.insertItem(.separator(), at: 0)
+        for item in items.reversed() {
+            menu.insertItem(item, at: 0)
+        }
+        return menu
+    }
 
     /// Configures a text view for Markdown editing inside a transparent scroll view.
     static func makeScrollable() -> (NSScrollView, NoteTextView) {
@@ -18,7 +30,7 @@ final class NoteTextView: NSTextView {
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
         textView.textContainer?.widthTracksTextView = true
-        textView.textContainerInset = NSSize(width: 6, height: 6)
+        textView.textContainerInset = NSSize(width: 10, height: 2)
 
         textView.drawsBackground = false
         textView.isRichText = false

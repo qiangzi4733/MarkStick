@@ -12,10 +12,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     private let store: NoteStore
     weak var delegate: NoteWindowControllerDelegate?
 
-    private let titleBar = TitleBarView()
+    private let surface = NoteSurfaceView()
+    private let header = NoteHeaderView()
     private let scrollView: NSScrollView
     private let textView: NoteTextView
-    private let background = NSBox()
 
     init(note: Note, store: NoteStore) {
         self.note = note
@@ -26,6 +26,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         window.delegate = self
         buildContent(in: window)
         textView.delegate = self
+        textView.noteMenuItems = { [weak self] in self?.noteMenuItems() ?? [] }
         textView.string = note.text
         restyle()
         applyState()
@@ -34,26 +35,22 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     private func buildContent(in window: NSWindow) {
-        background.boxType = .custom
-        background.borderWidth = 0
-        background.cornerRadius = 0
-        background.contentViewMargins = .zero
-        window.contentView = background
-
-        titleBar.delegate = self
-        for view in [titleBar, scrollView] as [NSView] {
+        window.contentView = surface
+        let content = surface.contentView
+        header.delegate = self
+        for view in [header, scrollView] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
-            background.addSubview(view)
+            content.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            titleBar.topAnchor.constraint(equalTo: background.topAnchor),
-            titleBar.leadingAnchor.constraint(equalTo: background.leadingAnchor),
-            titleBar.trailingAnchor.constraint(equalTo: background.trailingAnchor),
-            titleBar.heightAnchor.constraint(equalToConstant: TitleBarView.height),
-            scrollView.topAnchor.constraint(equalTo: titleBar.bottomAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: background.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: background.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: background.bottomAnchor),
+            header.topAnchor.constraint(equalTo: content.topAnchor),
+            header.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            header.heightAnchor.constraint(equalToConstant: NoteHeaderView.height),
+            scrollView.topAnchor.constraint(equalTo: header.bottomAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -6),
         ])
     }
 
@@ -61,22 +58,23 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
 
     private func applyState() {
         guard let window else { return }
-        background.fillColor = note.state.color.background
-        titleBar.fillColor = note.state.color.titleBar
+        surface.apply(color: note.state.color, translucent: note.state.isTranslucent)
+        header.color = note.state.color
+        header.isFloating = note.state.isFloating
         window.level = note.state.isFloating ? .floating : .normal
-        window.alphaValue = note.state.isTranslucent ? 0.78 : 1
         applyCollapsedLayout()
         updateTitle()
+        window.invalidateShadow()
     }
 
     private func applyCollapsedLayout() {
         guard let window else { return }
         let collapsed = note.state.isCollapsed
         scrollView.isHidden = collapsed
-        titleBar.isCollapsed = collapsed
+        header.isCollapsed = collapsed
         if collapsed {
-            window.minSize = NSSize(width: NoteWindow.minimumSize.width, height: TitleBarView.height)
-            window.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: TitleBarView.height)
+            window.minSize = NSSize(width: NoteWindow.minimumSize.width, height: NoteHeaderView.height)
+            window.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: NoteHeaderView.height)
         } else {
             window.minSize = NoteWindow.minimumSize
             window.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
@@ -85,7 +83,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
 
     private func updateTitle() {
         let title = note.title
-        titleBar.title = title
+        header.title = title
         guard let window else { return }
         window.title = title
         if window.isVisible {
@@ -101,6 +99,26 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         guard let storage = textView.textStorage else { return }
         MarkdownHighlighter.highlight(storage)
         textView.typingAttributes = MarkdownHighlighter.baseAttributes
+    }
+
+    /// Note commands shared by the right-click menu: color, pin, collapse, translucency.
+    private func noteMenuItems() -> [NSMenuItem] {
+        let colorItem = NSMenuItem(title: String(localized: "Color"), action: nil, keyEquivalent: "")
+        let colors = NSMenu()
+        for item in MainMenu.colorItems() {
+            item.target = self
+            colors.addItem(item)
+        }
+        colorItem.submenu = colors
+
+        let items = [
+            colorItem,
+            NSMenuItem(title: String(localized: "Float on Top"), action: #selector(toggleFloating(_:)), keyEquivalent: ""),
+            NSMenuItem(title: String(localized: "Translucent"), action: #selector(toggleTranslucent(_:)), keyEquivalent: ""),
+            NSMenuItem(title: String(localized: "Collapse"), action: #selector(toggleCollapsed(_:)), keyEquivalent: ""),
+        ]
+        items.dropFirst().forEach { $0.target = self }
+        return items
     }
 
     // MARK: Showing and closing
@@ -132,10 +150,10 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     @objc func deleteNote(_ sender: Any?) {
         if !note.isEmpty {
             let alert = NSAlert()
-            alert.messageText = "Delete “\(note.title)”?"
-            alert.informativeText = "The note will be moved to the Trash."
-            alert.addButton(withTitle: "Move to Trash")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = String(localized: "Delete “\(note.title)”?")
+            alert.informativeText = String(localized: "The note will be moved to the Trash.")
+            alert.addButton(withTitle: String(localized: "Move to Trash"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             alert.buttons[0].hasDestructiveAction = true
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
@@ -143,7 +161,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         delegate?.noteWindowControllerDidDelete(self)
     }
 
-    // MARK: Menu actions
+    // MARK: Note commands
 
     @objc func setNoteColor(_ sender: NSMenuItem) {
         guard NoteColor.allCases.indices.contains(sender.tag) else { return }
@@ -162,15 +180,17 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
             note.state.isCollapsed = false
         } else {
             note.state.expandedHeight = frame.height
-            frame.origin.y = frame.maxY - TitleBarView.height
-            frame.size.height = TitleBarView.height
+            frame.origin.y = frame.maxY - NoteHeaderView.height
+            frame.size.height = NoteHeaderView.height
             note.state.isCollapsed = true
         }
         // Loosen size limits first so the frame change isn't clamped.
-        window.minSize = NSSize(width: NoteWindow.minimumSize.width, height: TitleBarView.height)
+        window.minSize = NSSize(width: NoteWindow.minimumSize.width, height: NoteHeaderView.height)
         window.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+        if note.state.isCollapsed { scrollView.isHidden = true }
         window.setFrame(frame, display: true, animate: true)
         applyCollapsedLayout()
+        window.invalidateShadow()
         if !note.state.isCollapsed { window.makeFirstResponder(textView) }
         note.state.frame = window.frame
         stateChanged()
@@ -200,6 +220,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         guard let window else { return }
         note.state.frame = window.frame
         if !note.state.isCollapsed { note.state.expandedHeight = window.frame.height }
+        window.invalidateShadow()
         stateChanged()
     }
 
@@ -213,9 +234,19 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
     }
 }
 
-extension NoteWindowController: TitleBarViewDelegate {
-    func titleBarDidRequestClose() { closeNote(nil) }
-    func titleBarDidRequestToggleCollapse() { toggleCollapsed(nil) }
+extension NoteWindowController: NoteHeaderViewDelegate {
+    func headerDidRequestClose() { closeNote(nil) }
+    func headerDidRequestToggleCollapse() { toggleCollapsed(nil) }
+    func headerDidRequestToggleFloating() { toggleFloating(nil) }
+
+    func headerDidRequestColorMenu(from button: NSView) {
+        let menu = NSMenu()
+        for item in MainMenu.colorItems(withShortcuts: false) {
+            item.target = self
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY - 4), in: button)
+    }
 }
 
 extension NoteWindowController: NSMenuItemValidation {
@@ -224,7 +255,7 @@ extension NoteWindowController: NSMenuItemValidation {
         case #selector(setNoteColor(_:)):
             item.state = NoteColor.allCases.firstIndex(of: note.state.color) == item.tag ? .on : .off
         case #selector(toggleCollapsed(_:)):
-            item.title = note.state.isCollapsed ? "Expand" : "Collapse"
+            item.title = note.state.isCollapsed ? String(localized: "Expand") : String(localized: "Collapse")
         case #selector(toggleFloating(_:)):
             item.state = note.state.isFloating ? .on : .off
         case #selector(toggleTranslucent(_:)):

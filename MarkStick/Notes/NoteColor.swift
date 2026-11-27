@@ -6,17 +6,17 @@ enum NoteColor: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .yellow: "Yellow"
-        case .blue: "Blue"
-        case .green: "Green"
-        case .pink: "Pink"
-        case .purple: "Purple"
-        case .gray: "Gray"
+        case .yellow: String(localized: "Yellow")
+        case .blue: String(localized: "Blue")
+        case .green: String(localized: "Green")
+        case .pink: String(localized: "Pink")
+        case .purple: String(localized: "Purple")
+        case .gray: String(localized: "Gray")
         }
     }
 
-    /// Note body background, adapting to light and dark appearance.
-    var background: NSColor {
+    /// The vivid base color; adapts to light and dark appearance.
+    var base: NSColor {
         let (light, dark) = rgb
         return NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
@@ -24,24 +24,31 @@ enum NoteColor: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// Title bar strip: the background, slightly deeper.
-    var titleBar: NSColor {
+    /// Tint laid over the glass (or blur) behind the note.
+    func surfaceTint(translucent: Bool) -> NSColor {
         let (light, dark) = rgb
         return NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let base = Self.color(isDark ? dark : light)
-            return base.blended(withFraction: isDark ? 0.12 : 0.07, of: isDark ? .white : .black) ?? base
+            let alpha: CGFloat = switch (isDark, translucent) {
+            case (false, false): 0.62
+            case (false, true): 0.30
+            case (true, false): 0.42
+            case (true, true): 0.20
+            }
+            return Self.color(isDark ? dark : light).withAlphaComponent(alpha)
         }
     }
 
-    /// Swatch shown in the Color menu.
+    /// Round swatch for menus and the header color button.
     var swatch: NSImage {
-        let color = Self.color(rgb.light)
-        return NSImage(size: NSSize(width: 16, height: 10), flipped: false) { rect in
-            color.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: 2, yRadius: 2).fill()
-            NSColor.black.withAlphaComponent(0.15).setStroke()
-            NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 2, yRadius: 2).stroke()
+        let fill = Self.color(rgb.light)
+        return NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
+            let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5))
+            fill.setFill()
+            circle.fill()
+            NSColor.black.withAlphaComponent(0.18).setStroke()
+            circle.lineWidth = 1
+            circle.stroke()
             return true
         }
     }
@@ -50,12 +57,12 @@ enum NoteColor: String, Codable, CaseIterable, Sendable {
 
     private var rgb: (light: RGB, dark: RGB) {
         switch self {
-        case .yellow: ((255, 246, 168), (74, 67, 30))
-        case .blue: ((173, 236, 255), (30, 60, 74))
-        case .green: ((182, 248, 165), (34, 66, 34))
-        case .pink: ((255, 196, 200), (76, 40, 46))
-        case .purple: ((190, 200, 255), (46, 48, 82))
-        case .gray: ((236, 236, 236), (58, 58, 60))
+        case .yellow: ((255, 221, 87), (214, 168, 20))
+        case .blue: ((120, 190, 255), (40, 110, 210))
+        case .green: ((128, 222, 140), (36, 150, 72))
+        case .pink: ((255, 150, 180), (200, 70, 110))
+        case .purple: ((186, 160, 255), (120, 80, 210))
+        case .gray: ((205, 208, 214), (110, 112, 118))
         }
     }
 

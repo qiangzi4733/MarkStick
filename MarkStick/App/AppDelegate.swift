@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menus = MainMenu.build()
         NSApp.mainMenu = menus.main
         NSApp.windowsMenu = menus.window
+        NSApp.helpMenu = menus.help
         closedNotesMenu = menus.closedNotes
         closedNotesMenu?.delegate = self
 
@@ -43,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
-        menu.addItem(withTitle: "New Note", action: #selector(newNote(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: String(localized: "New Note"), action: #selector(newNote(_:)), keyEquivalent: "")
         return menu
     }
 
@@ -116,7 +117,7 @@ extension AppDelegate: NSMenuDelegate {
         menu.removeAllItems()
         let closed = store.notes.filter { !$0.state.isOpen }
         if closed.isEmpty {
-            let item = NSMenuItem(title: "No Closed Notes", action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: String(localized: "No Closed Notes"), action: nil, keyEquivalent: "")
             item.isEnabled = false
             menu.addItem(item)
             return
@@ -128,6 +129,6 @@ extension AppDelegate: NSMenuDelegate {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Reopen All", action: #selector(reopenAllNotes(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: String(localized: "Reopen All"), action: #selector(reopenAllNotes(_:)), keyEquivalent: "")
     }
 }

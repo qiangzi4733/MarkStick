@@ -61,6 +61,6 @@ final class Note {
             .replacingOccurrences(of: #"(\*\*|__|~~|`)"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
         if title.count > 60 { title = String(title.prefix(60)) + "…" }
-        return title.isEmpty ? "New Note" : title
+        return title.isEmpty ? String(localized: "Untitled Note") : title
     }
 }

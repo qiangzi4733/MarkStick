@@ -22,6 +22,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.qiangzi4733.MarkStick
         PRODUCT_NAME: MarkStick
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: MarkStick
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity

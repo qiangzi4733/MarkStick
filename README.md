@@ -111,7 +111,7 @@ MarkStick/
 ├── AppIcon.icon            Liquid Glass app icon (Icon Composer format)
 └── Localizable.xcstrings   English and Chinese strings
 scripts/                    icon rendering and release packaging
-docs/                       research notes and release guide
+docs/                       release guide and images
 ```
 
 ## Roadmap

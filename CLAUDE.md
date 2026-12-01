@@ -1,37 +1,37 @@
 # MarkStick
 
-Markdown sticky notes for macOS: native AppKit app, Swift 6, macOS 14+. Each note is a floating window backed by a plain `.md` file.
+macOS 上的 Markdown 便签：原生 AppKit 应用，Swift 6，macOS 14+。每张便签是一个浮动窗口，背后对应一个普通的 `.md` 文件。
 
-## Build and run
+## 构建与运行
 
-- The Xcode project is **generated** from `project.yml` by XcodeGen and is git-ignored. Never edit `MarkStick.xcodeproj` by hand; change `project.yml` and run `xcodegen generate`. Re-run it after adding or removing source files.
-- Build: `xcodebuild -project MarkStick.xcodeproj -scheme MarkStick -configuration Debug -derivedDataPath build build`
-- Run: `open build/Build/Products/Debug/MarkStick.app` (quit any running MarkStick first, or `open` just re-activates it).
-- The user also has a Release copy installed at `/Applications/MarkStick.app`; it does not update on its own. Reinstall with `ditto build/Build/Products/Release/MarkStick.app /Applications/MarkStick.app` after a Release build, only when asked.
-- Release packaging: `scripts/package-release.sh` → `dist/` (see `docs/RELEASING.md`).
-- There are no unit tests yet. Verify changes by building with zero warnings and running the app. Debug builds accept `-MarkStickDataFolder <path>` to use a test notes folder instead of the real one.
+- Xcode 工程由 XcodeGen 根据 `project.yml` **生成**，且已被 git 忽略。不要手动编辑 `MarkStick.xcodeproj`；改 `project.yml` 后运行 `xcodegen generate`。新增或删除源文件后也要重新运行。
+- 构建：`xcodebuild -project MarkStick.xcodeproj -scheme MarkStick -configuration Debug -derivedDataPath build build`
+- 运行：`open build/Build/Products/Debug/MarkStick.app`（先退出正在运行的 MarkStick，否则 `open` 只会重新激活它）。
+- 用户在 `/Applications/MarkStick.app` 还装了一份 Release 版，它不会自动更新。仅在用户要求时，于 Release 构建后用 `ditto build/Build/Products/Release/MarkStick.app /Applications/MarkStick.app` 重新安装。
+- 发布打包：`scripts/package-release.sh` → `dist/`（见 `docs/RELEASING.md`）。
+- 目前还没有单元测试。验证改动的方式是：构建零警告，并运行应用。Debug 构建支持 `-MarkStickDataFolder <path>`，可改用测试用的便签文件夹，而不是真实的文件夹。
 
-## Architecture
+## 架构
 
-- `App/` — `main.swift` starts the app in code (no storyboard). `AppDelegate` owns the `NoteStore`, one `NoteWindowController` per open note, the All Notes window and Settings. `AppDelegate.nextNoteFrame` places new notes from the corner and in the direction (columns like Stickies, or rows) set in Settings, skipping open notes and desktop widgets (on-screen windows below the normal level, found with `CGWindowListCopyWindowInfo`). `MainMenu` builds the whole menu bar in code. `Preferences` wraps `UserDefaults` and posts `didChangeNotification`.
-- `Notes/` — `Note` (text + `NoteState`), `NoteColor`, `NoteStore` (load/save, debounced writes, posts `didChangeNotification`), `NoteExporter` (export/import, Markdown → plain text).
-- `Editor/` — `MarkdownHighlighter` restyles the whole text storage on every edit and whenever the caret moves to another line (attributes only; the text is never rewritten). Live preview: markers outside the lines with the selection get `.markStickHidden`, and `MarkdownGlyphs` (the layout manager delegate) turns them into null glyphs, so the editor must stay on **TextKit 1**. `NoteTextView` handles task-box clicks, ⌘-click links, the right-click menu, Return/Tab list editing, and draws code block backgrounds, quote bars and rules.
-- `Windows/` — `NoteWindow` (borderless, resizable), `NoteSurfaceView` (`NSGlassEffectView` on macOS 26, `NSVisualEffectView` fallback — keep both paths working; the note color is a paper layer drawn over the material, not the glass `tintColor`, because the system drops glass tint on inactive windows; paper and content are siblings above the glass, never inside its `contentView`, or the glass recolors the text — e.g. white after collapse/expand over a dark desktop), `NoteHeaderView` (hover controls; `HeaderButton` draws its SF Symbol itself at one size and weight, pixel-aligned), `ResizeGripView` (in `NoteWindow.swift`; the transparent rounded corner can't catch the system resize), `NotesOverviewController` (All Notes), `PreferencesWindowController`, `NoteWindowController` (all per-note commands; it is the window delegate, so menu actions with a nil target reach it through the responder chain; a collapsed note is exactly `NoteHeaderView.height` tall, so the editor's bottom constraint is deactivated while collapsed).
+- `App/` — `main.swift` 用代码启动应用（不用 storyboard）。`AppDelegate` 持有 `NoteStore`、每张打开的便签对应的一个 `NoteWindowController`、"所有便签"窗口和设置窗口。`AppDelegate.nextNoteFrame` 按设置中选定的角落和方向（像 Stickies 那样按列，或按行）放置新便签，并跳过已打开的便签和桌面小组件（低于普通层级的屏幕上窗口，通过 `CGWindowListCopyWindowInfo` 查找）。`MainMenu` 用代码构建整个菜单栏。`Preferences` 封装 `UserDefaults` 并发送 `didChangeNotification`。
+- `Notes/` — `Note`（文本 + `NoteState`）、`NoteColor`、`NoteStore`（加载/保存、防抖写入、发送 `didChangeNotification`）、`NoteExporter`（导出/导入，Markdown → 纯文本）。
+- `Editor/` — `MarkdownHighlighter` 在每次编辑以及光标移到另一行时，重新设置整个 text storage 的样式（只改属性，从不改写文本）。实时预览：选区所在行之外的标记会被加上 `.markStickHidden`，再由 `MarkdownGlyphs`（layout manager 的 delegate）把它们变成空字形，所以编辑器必须保持使用 **TextKit 1**。`NoteTextView` 负责任务框点击、⌘-点击链接、右键菜单、Return/Tab 列表编辑，并绘制代码块背景、引用竖线和分隔线。
+- `Windows/` — `NoteWindow`（无边框、可调整大小）；`NoteSurfaceView`（macOS 26 上用 `NSGlassEffectView`，否则回退到 `NSVisualEffectView` —— 两条路径都要保持可用；便签颜色是画在材质之上的一层"纸张"，而不是玻璃的 `tintColor`，因为系统会在非活跃窗口上丢弃玻璃着色；纸张层和内容是玻璃之上的兄弟视图，绝不能放进玻璃的 `contentView` 里，否则玻璃会给文字重新着色 —— 例如在深色桌面上折叠/展开后文字变白）；`NoteHeaderView`（悬停时显示的控件；`HeaderButton` 自己以统一的尺寸和字重绘制 SF Symbol，并做像素对齐）；`ResizeGripView`（位于 `NoteWindow.swift`；透明的圆角接不住系统的调整大小操作）；`NotesOverviewController`（所有便签）；`PreferencesWindowController`；`NoteWindowController`（所有针对单张便签的命令；它是窗口的 delegate，所以 target 为 nil 的菜单动作会经由响应链到达它；折叠后的便签高度恰好是 `NoteHeaderView.height`，因此折叠期间会停用编辑器的底部约束）。
 
-## Data format — keep it compatible
+## 数据格式 —— 保持兼容
 
-- Notes: `~/Library/Application Support/MarkStick/Notes/<id>.md`; window state: `state.json` next to it, keyed by `<id>`.
-- `NoteState` decodes leniently (`decodeIfPresent` with defaults). New fields must have defaults so old `state.json` files still load. Dates are ISO 8601 for both encoding and decoding.
-- The `.md` file must contain exactly what the user typed: never write styling or metadata into it.
-- That folder holds the user's real notes. When testing, create your own test notes and delete only those.
+- 便签：`~/Library/Application Support/MarkStick/Notes/<id>.md`；窗口状态：同目录下的 `state.json`，以 `<id>` 为键。
+- `NoteState` 宽松解码（`decodeIfPresent` 加默认值）。新字段必须有默认值，保证旧的 `state.json` 仍能加载。日期的编码和解码都使用 ISO 8601。
+- `.md` 文件必须只包含用户输入的内容：绝不能往里写样式或元数据。
+- 该文件夹存放的是用户的真实便签。测试时请自己创建测试便签，并且只删除这些测试便签。
 
-## Conventions
+## 约定
 
-- Every user-facing string uses `String(localized:)`, and every key needs both `en` and `zh-Hans` entries in `MarkStick/Localizable.xcstrings`. Interpolations become `%@` in the key.
-- Shortcuts follow macOS Stickies (⌘M collapse, ⌘1–⌘6 colors, ⌥⌘F float, ⌥⌘T translucent); don't reassign them.
-- Keep smart quotes, dashes, autocorrect and text replacement off in the editor; they break Markdown.
-- Closing a note (✕ / ⌘W) asks Close / Delete Note / Cancel; Close hides it (`isOpen = false`), Delete moves the file to the Trash. Empty notes close silently.
-- Note windows are forced to the light (`.aqua`) appearance: notes stay paper-colored with dark text in dark mode, like Stickies.
-- Input methods (pinyin etc.): don't restyle or save while `hasMarkedText()`; typing attributes follow the text before the caret.
-- The app icon is `MarkStick/AppIcon.icon` (Icon Composer format). Its layer images are generated by `swift scripts/render-icon.swift`; edit the script, not the PNGs.
-- Docs: `README.md` (English) and `README.zh-CN.md` (Chinese) must stay in sync.
+- 所有面向用户的字符串都使用 `String(localized:)`，每个 key 都要在 `MarkStick/Localizable.xcstrings` 中同时有 `en` 和 `zh-Hans` 条目。插值在 key 中写作 `%@`。
+- 快捷键沿用 macOS Stickies（⌘M 折叠、⌘1–⌘6 颜色、⌥⌘F 浮于最前、⌥⌘T 半透明）；不要重新分配。
+- 编辑器中保持关闭智能引号、智能破折号、自动更正和文本替换；它们会破坏 Markdown。
+- 关闭便签（✕ / ⌘W）时询问"关闭 / 删除便签 / 取消"；"关闭"只是隐藏（`isOpen = false`），"删除"会把文件移到废纸篓。空便签直接静默关闭。
+- 便签窗口强制使用浅色（`.aqua`）外观：在深色模式下便签仍是纸张颜色配深色文字，与 Stickies 一致。
+- 输入法（拼音等）：`hasMarkedText()` 为真时不要重新设置样式或保存；输入属性跟随光标前的文本。
+- 应用图标是 `MarkStick/AppIcon.icon`（Icon Composer 格式）。其图层图片由 `swift scripts/render-icon.swift` 生成；要改就改脚本，不要改 PNG。
+- 文档：`README.md`（英文）和 `README.zh-CN.md`（中文）必须保持同步。

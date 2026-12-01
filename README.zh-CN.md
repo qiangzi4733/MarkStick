@@ -111,7 +111,7 @@ MarkStick/
 ├── AppIcon.icon            Liquid Glass 应用图标（Icon Composer 格式）
 └── Localizable.xcstrings   中英文文案
 scripts/                    图标生成与发布打包脚本
-docs/                       调研笔记与发布指南
+docs/                       发布指南与图片
 ```
 
 ## 路线图

@@ -31,7 +31,7 @@ macOS comes with Stickies: fast, lightweight, always on your desktop — but it 
 - **Collapse** a note to a single bar, **float it on top**, or make it **translucent**
 - **All Notes** window (⇧⌘L): every note, open or closed, with search; **Arrange Notes** lays out the open notes so none are hidden. New notes are placed in a free spot instead of on top of other notes or desktop widgets
 - **Export** a note as Markdown or plain text, export all notes to a folder, **import** `.md` / `.txt` files, and **print**
-- **Settings** (⌘,): font and size, color and size of new notes, which screen corner new notes start from and whether they fill columns (like Stickies) or rows, live preview, and whether closing asks first
+- **Settings** (⌘,): font and size, color and size of new notes, which screen corner new notes start from and whether they fill columns (like Stickies) or rows, live preview, whether closing asks first, and whether MarkStick opens at login
 - **Autosave**: notes come back exactly where you left them
 - **Nothing gets lost by accident**: closing a note (✕ or ⌘W) asks whether to just close it — reopen it anytime from File ▸ Reopen Closed Note or All Notes — or delete it, which moves it to the Trash. Empty notes close without asking, and you can turn the question off in Settings
 - **Your notes are plain `.md` files** — open them in any editor, back them up, sync them

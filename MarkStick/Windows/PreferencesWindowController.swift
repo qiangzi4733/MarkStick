@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 
 /// The Settings window: editor font, new-note color and size, and behavior.
 final class PreferencesWindowController: NSWindowController {
@@ -13,6 +14,8 @@ final class PreferencesWindowController: NSWindowController {
                                          target: nil, action: nil)
     private let askBox = NSButton(checkboxWithTitle: String(localized: "Ask before closing a note"),
                                   target: nil, action: nil)
+    private let loginBox = NSButton(checkboxWithTitle: String(localized: "Open MarkStick at login"),
+                                    target: nil, action: nil)
 
     init() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 260),
@@ -44,7 +47,7 @@ final class PreferencesWindowController: NSWindowController {
         for placement in Preferences.NotePlacement.allCases { placementPopUp.addItem(withTitle: placement.displayName) }
         for flow in Preferences.NoteFlow.allCases { flowPopUp.addItem(withTitle: flow.displayName) }
 
-        for control in [fontPopUp, sizePopUp, colorPopUp, notePopUp, placementPopUp, flowPopUp, hideMarkupBox, askBox] as [NSControl] {
+        for control in [fontPopUp, sizePopUp, colorPopUp, notePopUp, placementPopUp, flowPopUp, hideMarkupBox, askBox, loginBox] as [NSControl] {
             control.target = self
             control.action = #selector(changed(_:))
         }
@@ -63,12 +66,14 @@ final class PreferencesWindowController: NSWindowController {
             [label(String(localized: "Place new notes:")), placementRow],
             [label(String(localized: "Editing:")), hideMarkupBox],
             [NSGridCell.emptyContentView, askBox],
+            [label(String(localized: "Startup:")), loginBox],
         ])
         grid.rowSpacing = 10
         grid.columnSpacing = 8
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
         grid.row(at: 4).topPadding = 8
+        grid.row(at: 6).topPadding = 8
 
         let content = NSView()
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -98,6 +103,43 @@ final class PreferencesWindowController: NSWindowController {
         flowPopUp.selectItem(at: Preferences.NoteFlow.allCases.firstIndex(of: prefs.noteFlow) ?? 0)
         hideMarkupBox.state = prefs.hidesMarkup ? .on : .off
         askBox.state = prefs.asksBeforeClosing ? .on : .off
+        loadLoginItem()
+    }
+
+    /// The login item lives in the system (System Settings ▸ General ▸ Login Items), not in
+    /// `UserDefaults`, so the checkbox always reflects its current status.
+    private func loadLoginItem() {
+        loginBox.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    private func setLaunchesAtLogin(_ enabled: Bool) {
+        let service = SMAppService.mainApp
+        do {
+            if enabled {
+                try service.register()
+            } else {
+                try service.unregister()
+            }
+        } catch {
+            if !enabled || service.status != .requiresApproval {
+                let alert = NSAlert(error: error)
+                alert.messageText = String(localized: "Couldn’t change the login item setting.")
+                alert.informativeText = error.localizedDescription
+                if let window { alert.beginSheetModal(for: window) }
+            }
+        }
+        if enabled, service.status == .requiresApproval {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "MarkStick needs your approval in System Settings ▸ General ▸ Login Items.")
+            alert.addButton(withTitle: String(localized: "Open System Settings"))
+            alert.addButton(withTitle: String(localized: "OK"))
+            if let window {
+                alert.beginSheetModal(for: window) { response in
+                    if response == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
+                }
+            }
+        }
+        loadLoginItem()
     }
 
     /// Settings apply right away, like other macOS settings windows.
@@ -111,6 +153,7 @@ final class PreferencesWindowController: NSWindowController {
         case flowPopUp: prefs.noteFlow = Preferences.NoteFlow.allCases[flowPopUp.indexOfSelectedItem]
         case hideMarkupBox: prefs.hidesMarkup = hideMarkupBox.state == .on
         case askBox: prefs.asksBeforeClosing = askBox.state == .on
+        case loginBox: setLaunchesAtLogin(loginBox.state == .on)
         default: break
         }
     }

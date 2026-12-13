@@ -7,7 +7,6 @@ macOS 上的 Markdown 便签：原生 AppKit 应用，Swift 6，macOS 14+。每�
 - Xcode 工程由 XcodeGen 根据 `project.yml` **生成**，且已被 git 忽略。不要手动编辑 `MarkStick.xcodeproj`；改 `project.yml` 后运行 `xcodegen generate`。新增或删除源文件后也要重新运行。
 - 构建：`xcodebuild -project MarkStick.xcodeproj -scheme MarkStick -configuration Debug -derivedDataPath build build`
 - 运行：`open build/Build/Products/Debug/MarkStick.app`（先退出正在运行的 MarkStick，否则 `open` 只会重新激活它）。
-- 用户在 `/Applications/MarkStick.app` 还装了一份 Release 版，它不会自动更新。仅在用户要求时，于 Release 构建后用 `ditto build/Build/Products/Release/MarkStick.app /Applications/MarkStick.app` 重新安装。
 - 发布打包：`scripts/package-release.sh` → `dist/`（见 `docs/RELEASING.md`）。
 - 目前还没有单元测试。验证改动的方式是：构建零警告，并运行应用。Debug 构建支持 `-MarkStickDataFolder <path>`，可改用测试用的便签文件夹，而不是真实的文件夹。
 

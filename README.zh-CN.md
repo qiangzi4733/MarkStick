@@ -31,7 +31,7 @@ macOS 自带的"便笺"（Stickies）轻巧、随手可用，一直待在桌面�
 - 可**折叠**成一条、**浮在最前**、设为**半透明**
 - **所有便签**窗口（⇧⌘L）：列出全部便签（包括已关闭的），支持搜索；**排列便签**把打开的便签依次排开，互不遮挡。新便签会放在空位上，不再叠在其他便签或桌面小组件上面
 - **导出**单张便签为 Markdown 或纯文本，把所有便签导出到文件夹，**导入** `.md` / `.txt` 文件，以及**打印**
-- **设置**（⌘,）：字体和字号、新便签的颜色和大小、新便签从屏幕哪个角开始、纵向还是横向排列、实时预览、关闭前是否询问、是否开机自启动
+- **设置**（⌘,）：字体和字号、新便签的颜色和大小、新便签从屏幕哪个角开始、纵向还是横向排列、实时预览、关闭前是否询问、是否开机自启动、AI Agent 访问权限
 - **自动保存**：重新打开后便签回到原来的位置
 - **不会误删**：关闭便签（✕ 或 ⌘W）时会询问是仅关闭（可随时从"文件 ▸ 重新打开便签"或"所有便签"找回），还是删除（移到废纸篓）。空便签直接关闭，也可以在设置中关闭询问
 - **每张便签都是普通的 `.md` 文件**，可以用任何编辑器打开、备份和同步
@@ -80,6 +80,29 @@ macOS 自带的"便笺"（Stickies）轻巧、随手可用，一直待在桌面�
 └── state.json    窗口位置、颜色、折叠和置顶状态
 ```
 
+## AI Agent（实验性）
+
+MarkStick 自带一个小工具 `markstick`，让你 Mac 上的 AI Agent 通过 [MCP](https://modelcontextprotocol.io) 使用你的便签：列出、搜索、读取、新建、追加和修改。它不能删除便签。如果 MarkStick 没有运行，工具会在后台打开它。
+
+该功能**默认关闭**。要开启，请在“**设置 ▸ AI Agent**”中选择“**只读**”或“**可读写**”。开启后，你账户下运行的任何程序都可以使用它，Agent 读取的便签也可能会发送给其 AI 服务商。
+
+修改时只替换一段完全匹配的原文；如果便签在 Agent 读取之后又有变化，修改会被拒绝。便签打开时，可以用 ⌘Z 撤销 Agent 的改动。
+
+再把服务添加到 Agent 的 MCP 配置中。许多客户端使用这种格式：
+
+```json
+{
+  "mcpServers": {
+    "markstick": {
+      "command": "/Applications/MarkStick.app/Contents/Helpers/markstick",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+这个工具也可以在终端中使用：加上 `help` 运行即可查看命令。
+
 ## 从源码构建
 
 需要 macOS 14+、Xcode 26+ 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。Xcode 工程由 `project.yml` 生成，不提交到仓库。
@@ -108,8 +131,11 @@ MarkStick/
 ├── Notes/                  便签模型、颜色、文件存储
 ├── Editor/                 Markdown 编辑器与实时渲染
 ├── Windows/                便签窗口、玻璃背景、标题栏
+├── Automation/             供 markstick 工具连接的本地 socket
 ├── AppIcon.icon            Liquid Glass 应用图标（Icon Composer 格式）
 └── Localizable.xcstrings   中英文文案
+MarkStickCLI/               markstick 命令行工具与 MCP 服务
+Shared/                     应用与工具共用的代码
 scripts/                    图标生成与发布打包脚本
 docs/                       发布指南与图片
 ```

@@ -10,6 +10,8 @@ final class NoteStore {
     private(set) var notes: [Note] = []
 
     let notesURL: URL
+    /// Where the `markstick` tool reaches the app. Next to the notes, so a test folder gets its own.
+    let automationSocketURL: URL
     private let stateURL: URL
     private let fileManager = FileManager.default
     private let logger = Logger(subsystem: "io.github.qiangzi4733.MarkStick", category: "NoteStore")
@@ -19,6 +21,7 @@ final class NoteStore {
     init(rootURL: URL = NoteStore.defaultRootURL) {
         notesURL = rootURL.appendingPathComponent("Notes", isDirectory: true)
         stateURL = rootURL.appendingPathComponent("state.json")
+        automationSocketURL = rootURL.appendingPathComponent(AutomationCoding.socketName)
     }
 
     static var defaultRootURL: URL {

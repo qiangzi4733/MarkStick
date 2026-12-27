@@ -31,7 +31,7 @@ macOS comes with Stickies: fast, lightweight, always on your desktop — but it 
 - **Collapse** a note to a single bar, **float it on top**, or make it **translucent**
 - **All Notes** window (⇧⌘L): every note, open or closed, with search; **Arrange Notes** lays out the open notes so none are hidden. New notes are placed in a free spot instead of on top of other notes or desktop widgets
 - **Export** a note as Markdown or plain text, export all notes to a folder, **import** `.md` / `.txt` files, and **print**
-- **Settings** (⌘,): font and size, color and size of new notes, which screen corner new notes start from and whether they fill columns (like Stickies) or rows, live preview, whether closing asks first, and whether MarkStick opens at login
+- **Settings** (⌘,): font and size, color and size of new notes, which screen corner new notes start from and whether they fill columns (like Stickies) or rows, live preview, whether closing asks first, whether MarkStick opens at login, and what AI agents may do
 - **Autosave**: notes come back exactly where you left them
 - **Nothing gets lost by accident**: closing a note (✕ or ⌘W) asks whether to just close it — reopen it anytime from File ▸ Reopen Closed Note or All Notes — or delete it, which moves it to the Trash. Empty notes close without asking, and you can turn the question off in Settings
 - **Your notes are plain `.md` files** — open them in any editor, back them up, sync them
@@ -80,6 +80,29 @@ Requires macOS 14 Sonoma or later. Liquid Glass needs macOS 26 Tahoe.
 └── state.json    window position, color, collapsed / floating state
 ```
 
+## AI agents (experimental)
+
+MarkStick includes `markstick`, a small tool that lets AI agents on your Mac work with your notes through [MCP](https://modelcontextprotocol.io): list, search, read, create, append and edit. It can't delete notes. If MarkStick isn't running, the tool opens it in the background.
+
+It is **off by default**. To turn it on, choose **Read Only** or **Read and Write** in **Settings ▸ AI agents**. Any program running under your account can then use it, and notes an agent reads may be sent to its AI provider.
+
+An edit replaces one exact passage, and is refused if the note has changed since the agent read it. While the note is open, you can undo an agent's changes with ⌘Z.
+
+Then add the server to your agent's MCP settings. Many clients use this format:
+
+```json
+{
+  "mcpServers": {
+    "markstick": {
+      "command": "/Applications/MarkStick.app/Contents/Helpers/markstick",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+The same tool works in a terminal: run it with `help` to see the commands.
+
 ## Build from source
 
 You need macOS 14+, Xcode 26+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The Xcode project is generated from `project.yml` and is not checked in.
@@ -108,8 +131,11 @@ MarkStick/
 ├── Notes/                  note model, colors, file storage
 ├── Editor/                 Markdown editor and live styling
 ├── Windows/                note window, glass surface, title bar
+├── Automation/             local socket for the markstick tool
 ├── AppIcon.icon            Liquid Glass app icon (Icon Composer format)
 └── Localizable.xcstrings   English and Chinese strings
+MarkStickCLI/               markstick command-line tool and MCP server
+Shared/                     code used by both the app and the tool
 scripts/                    icon rendering and release packaging
 docs/                       release guide and images
 ```

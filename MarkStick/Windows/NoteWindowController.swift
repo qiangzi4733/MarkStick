@@ -303,6 +303,35 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate, NSTextVi
         stateChanged()
     }
 
+    // MARK: Automation
+
+    func append(_ text: String) -> Bool {
+        replaceText(in: NSRange(location: (textView.string as NSString).length, length: 0), with: text)
+    }
+
+    /// Changes the text as one undoable edit, keeping the user's selection. Returns false,
+    /// changing nothing, while an input method is composing (e.g. pinyin).
+    func replaceText(in range: NSRange, with text: String) -> Bool {
+        guard !textView.hasMarkedText(), let storage = textView.textStorage else { return false }
+        let length = (text as NSString).length
+        var selection = textView.selectedRange()
+        if NSMaxRange(selection) > range.location {
+            if selection.location >= NSMaxRange(range) {
+                selection.location += length - range.length
+            } else {
+                // The selected text itself changed: leave the caret there.
+                selection = NSRange(location: min(selection.location, range.location + length), length: 0)
+            }
+        }
+        textView.breakUndoCoalescing()
+        guard textView.shouldChangeText(in: range, replacementString: text) else { return false }
+        storage.replaceCharacters(in: range, with: text)
+        textView.setSelectedRange(selection)
+        textView.didChangeText()
+        textView.breakUndoCoalescing()
+        return true
+    }
+
     // MARK: NSWindowDelegate
 
     func windowDidBecomeKey(_ notification: Notification) {

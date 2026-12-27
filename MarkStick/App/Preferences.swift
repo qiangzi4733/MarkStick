@@ -154,6 +154,12 @@ final class Preferences {
         set { defaults.set(newValue, forKey: Key.hidesMarkup); changed() }
     }
 
+    /// What the `markstick` tool (and AI agents through it) may do. Off unless the user allows it.
+    var automationAccess: AutomationAccess {
+        get { AutomationAccess(rawValue: defaults.string(forKey: AutomationAccess.defaultsKey) ?? "") ?? .off }
+        set { defaults.set(newValue.rawValue, forKey: AutomationAccess.defaultsKey); changed() }
+    }
+
     /// The editor font in the chosen style.
     func font(ofSize size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
         let base = NSFont.systemFont(ofSize: size, weight: weight)

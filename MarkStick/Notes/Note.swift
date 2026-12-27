@@ -50,7 +50,7 @@ final class Note {
     }
 
     var isEmpty: Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        text.isBlank
     }
 
     /// The first non-empty line, without Markdown markers — like Stickies, the first line is the title.
@@ -65,5 +65,12 @@ final class Note {
             .trimmingCharacters(in: .whitespaces)
         if title.count > 60 { title = String(title.prefix(60)) + "…" }
         return title.isEmpty ? String(localized: "Untitled Note") : title
+    }
+}
+
+extension String {
+    /// Whether there is nothing but whitespace.
+    var isBlank: Bool {
+        trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

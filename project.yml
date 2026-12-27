@@ -18,6 +18,15 @@ targets:
     platform: macOS
     sources:
       - path: MarkStick
+      - path: Shared
+    dependencies:
+      # Not in Contents/MacOS: `markstick` and `MarkStick` are the same name on most Mac disks.
+      - target: MarkStickCLI
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.qiangzi4733.MarkStick
@@ -33,3 +42,24 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         ENABLE_HARDENED_RUNTIME: YES
         DEAD_CODE_STRIPPING: YES
+
+  # The `markstick` command-line tool and MCP server, shipped inside the app.
+  MarkStickCLI:
+    type: tool
+    platform: macOS
+    sources:
+      - path: MarkStickCLI
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.qiangzi4733.MarkStick.cli
+        PRODUCT_NAME: markstick
+        PRODUCT_MODULE_NAME: MarkStickCLI
+        # Embedded in the binary, so the tool knows its version.
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: YES
+        DEAD_CODE_STRIPPING: YES
+        SKIP_INSTALL: YES

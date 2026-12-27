@@ -66,6 +66,22 @@
         }
       }
     },
+    "AI agents:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI agents:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Agent："
+          }
+        }
+      }
+    },
     "About %@": {
       "localizations": {
         "en": {
@@ -962,6 +978,22 @@
         }
       }
     },
+    "Lets AI agents on this Mac use your notes through MCP. Notes they read may be sent to their AI provider.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets AI agents on this Mac use your notes through MCP. Notes they read may be sent to their AI provider."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许这台 Mac 上的 AI Agent 通过 MCP 使用你的便签。它们读取的便签可能会发送给其 AI 服务商。"
+          }
+        }
+      }
+    },
     "MarkStick needs your approval in System Settings ▸ General ▸ Login Items.": {
       "localizations": {
         "en": {
@@ -1138,6 +1170,22 @@
         }
       }
     },
+    "Off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
     "Open MarkStick at login": {
       "localizations": {
         "en": {
@@ -1294,6 +1342,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出 %@"
+          }
+        }
+      }
+    },
+    "Read Only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read Only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读"
+          }
+        }
+      }
+    },
+    "Read and Write": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read and Write"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可读写"
           }
         }
       }

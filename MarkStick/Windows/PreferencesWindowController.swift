@@ -17,6 +17,8 @@ final class PreferencesWindowController: NSWindowController {
     private let loginBox = NSButton(checkboxWithTitle: String(localized: "Open MarkStick at login"),
                                     target: nil, action: nil)
 
+    private let agentPopUp = NSPopUpButton()
+
     init() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 260),
                               styleMask: [.titled, .closable], backing: .buffered, defer: false)
@@ -46,8 +48,9 @@ final class PreferencesWindowController: NSWindowController {
         }
         for placement in Preferences.NotePlacement.allCases { placementPopUp.addItem(withTitle: placement.displayName) }
         for flow in Preferences.NoteFlow.allCases { flowPopUp.addItem(withTitle: flow.displayName) }
+        for access in AutomationAccess.allCases { agentPopUp.addItem(withTitle: access.displayName) }
 
-        for control in [fontPopUp, sizePopUp, colorPopUp, notePopUp, placementPopUp, flowPopUp, hideMarkupBox, askBox, loginBox] as [NSControl] {
+        for control in [fontPopUp, sizePopUp, colorPopUp, notePopUp, placementPopUp, flowPopUp, hideMarkupBox, askBox, loginBox, agentPopUp] as [NSControl] {
             control.target = self
             control.action = #selector(changed(_:))
         }
@@ -59,6 +62,10 @@ final class PreferencesWindowController: NSWindowController {
         }
         let fontRow = NSStackView(views: [fontPopUp, sizePopUp])
         let placementRow = NSStackView(views: [placementPopUp, flowPopUp])
+        let agentNote = NSTextField(wrappingLabelWithString: String(localized: "Lets AI agents on this Mac use your notes through MCP. Notes they read may be sent to their AI provider."))
+        agentNote.font = .preferredFont(forTextStyle: .subheadline)
+        agentNote.textColor = .secondaryLabelColor
+        agentNote.preferredMaxLayoutWidth = 320
         let grid = NSGridView(views: [
             [label(String(localized: "Font:")), fontRow],
             [label(String(localized: "New note color:")), colorPopUp],
@@ -67,6 +74,8 @@ final class PreferencesWindowController: NSWindowController {
             [label(String(localized: "Editing:")), hideMarkupBox],
             [NSGridCell.emptyContentView, askBox],
             [label(String(localized: "Startup:")), loginBox],
+            [label(String(localized: "AI agents:")), agentPopUp],
+            [NSGridCell.emptyContentView, agentNote],
         ])
         grid.rowSpacing = 10
         grid.columnSpacing = 8
@@ -74,6 +83,7 @@ final class PreferencesWindowController: NSWindowController {
         grid.rowAlignment = .firstBaseline
         grid.row(at: 4).topPadding = 8
         grid.row(at: 6).topPadding = 8
+        grid.row(at: 7).topPadding = 8
 
         let content = NSView()
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -103,6 +113,7 @@ final class PreferencesWindowController: NSWindowController {
         flowPopUp.selectItem(at: Preferences.NoteFlow.allCases.firstIndex(of: prefs.noteFlow) ?? 0)
         hideMarkupBox.state = prefs.hidesMarkup ? .on : .off
         askBox.state = prefs.asksBeforeClosing ? .on : .off
+        agentPopUp.selectItem(at: AutomationAccess.allCases.firstIndex(of: prefs.automationAccess) ?? 0)
         loadLoginItem()
     }
 
@@ -154,6 +165,7 @@ final class PreferencesWindowController: NSWindowController {
         case hideMarkupBox: prefs.hidesMarkup = hideMarkupBox.state == .on
         case askBox: prefs.asksBeforeClosing = askBox.state == .on
         case loginBox: setLaunchesAtLogin(loginBox.state == .on)
+        case agentPopUp: prefs.automationAccess = AutomationAccess.allCases[agentPopUp.indexOfSelectedItem]
         default: break
         }
     }
@@ -168,5 +180,15 @@ final class PreferencesWindowController: NSWindowController {
         load()
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+private extension AutomationAccess {
+    var displayName: String {
+        switch self {
+        case .off: String(localized: "Off")
+        case .readOnly: String(localized: "Read Only")
+        case .readWrite: String(localized: "Read and Write")
+        }
     }
 }

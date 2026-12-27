@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return controller
     }()
     private lazy var preferencesWindow = PreferencesWindowController()
+    private var automationServer: AutomationServer?
 
     // MARK: Lifecycle
 
@@ -26,13 +27,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for note in store.notes where note.state.isOpen {
             open(note, makeKey: false)
         }
-        if controllers.isEmpty {
-            newNote(nil)
+        // Opened by the `markstick` tool: don't take focus or add an empty note.
+        if !UserDefaults.standard.bool(forKey: AutomationAccess.backgroundLaunchKey) {
+            if controllers.isEmpty {
+                newNote(nil)
+            }
+            NSApp.activate()
         }
-        NSApp.activate()
+        updateAutomation()
+        NotificationCenter.default.addObserver(self, selector: #selector(updateAutomation),
+                                               name: Preferences.didChangeNotification, object: nil)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        automationServer?.stop()
         store.flush()
     }
 
@@ -62,10 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @discardableResult
-    private func createNote(text: String) -> Note {
+    private func createNote(text: String, makeKey: Bool = true) -> Note {
         let color = Preferences.shared.defaultColor ?? keyNoteController?.note.state.color ?? .yellow
         let note = store.createNote(frame: nextNoteFrame(), color: color, text: text)
-        open(note, makeKey: true)
+        open(note, makeKey: makeKey)
         return note
     }
 
@@ -269,6 +277,117 @@ extension AppDelegate: NotesOverviewDelegate {
 
     func overviewDidRequestExport(_ note: Note) {
         NoteExporter.export(note, from: overview.window)
+    }
+}
+
+/// Requests from the `markstick` tool. Everything goes through the store and the open windows,
+/// so the app stays the only writer of the notes folder.
+extension AppDelegate {
+    /// Listens only while Settings allow it.
+    @objc private func updateAutomation() {
+        guard Preferences.shared.automationAccess != .off else {
+            automationServer?.stop()
+            automationServer = nil
+            return
+        }
+        guard automationServer == nil else { return }
+        let server = AutomationServer(socketURL: store.automationSocketURL) { [weak self] request in
+            self?.handle(request) ?? .failure("MarkStick is quitting.")
+        }
+        if server.start() { automationServer = server }
+    }
+
+    private func handle(_ request: AutomationRequest) -> AutomationResponse {
+        let access = Preferences.shared.automationAccess
+        guard access != .off else { return .failure("AI agent access is off in MarkStick's settings.") }
+        guard access == .readWrite || !request.method.changesNotes else {
+            return .failure("MarkStick is set to read-only for AI agents. Only the user can change this, in MarkStick's settings.")
+        }
+        switch request.method {
+        case .list:
+            return AutomationResponse(notes: store.notes.map(Self.info))
+        case .search:
+            return search(request.query ?? "")
+        case .create:
+            guard let text = request.text, !text.isBlank else { return .failure("The text is empty.") }
+            return AutomationResponse(notes: [Self.info(createNote(text: text, makeKey: false))])
+        case .read:
+            guard let note = note(for: request) else { return Self.noteNotFound }
+            return AutomationResponse(notes: [Self.info(note)], text: note.text)
+        case .append:
+            guard let note = note(for: request) else { return Self.noteNotFound }
+            guard let text = request.text, !text.isBlank else { return .failure("The text is empty.") }
+            // Appended text starts on its own line.
+            let separator = note.text.isEmpty || note.text.last?.isNewline == true ? "" : "\n"
+            if let controller = controllers[note.id] {
+                guard controller.append(separator + text) else { return Self.noteBusy }
+            } else {
+                note.text += separator + text
+                store.textDidChange(note)
+            }
+            return AutomationResponse(notes: [Self.info(note)])
+        case .edit:
+            guard let note = note(for: request) else { return Self.noteNotFound }
+            return edit(note, request)
+        }
+    }
+
+    /// Replaces one passage, and only if the note is still as the agent read it.
+    private func edit(_ note: Note, _ request: AutomationRequest) -> AutomationResponse {
+        guard request.revision == AutomationCoding.revision(of: note.text) else {
+            return .failure("The note has changed since it was read. Nothing was changed; read it again first.")
+        }
+        guard let old = request.oldText, !old.isEmpty, let new = request.text, old != new else {
+            return .failure("The old text must not be empty, and the new text must be different.")
+        }
+        let text = note.text as NSString
+        let range = text.range(of: old, options: .literal)
+        guard range.location != NSNotFound else {
+            return .failure("The old text is not in the note. It must match exactly, including spaces and line breaks.")
+        }
+        let rest = NSRange(location: range.location + 1, length: text.length - range.location - 1)
+        guard text.range(of: old, options: .literal, range: rest).location == NSNotFound else {
+            return .failure("The old text occurs more than once. Include more of the text around it.")
+        }
+        let result = text.replacingCharacters(in: range, with: new)
+        guard !result.isBlank else { return .failure("This would leave the note empty. Nothing was changed.") }
+        if let controller = controllers[note.id] {
+            guard controller.replaceText(in: range, with: new) else { return Self.noteBusy }
+        } else {
+            note.text = result
+            store.textDidChange(note)
+        }
+        return AutomationResponse(notes: [Self.info(note)])
+    }
+
+    /// Notes that contain every word of the query, ignoring case and accents.
+    private func search(_ query: String) -> AutomationResponse {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return .failure("The query is empty.") }
+        let found = store.notes.compactMap { note -> AutomationResponse.NoteInfo? in
+            guard words.allSatisfy({ note.text.localizedStandardContains($0) }) else { return nil }
+            var info = Self.info(note)
+            info.matches = note.text.split(whereSeparator: \.isNewline)
+                .filter { line in words.contains { line.localizedStandardContains($0) } }
+                .prefix(3)
+                .map { $0.count > 200 ? $0.prefix(200) + "…" : String($0) }
+            return info
+        }
+        return AutomationResponse(notes: found)
+    }
+
+    private static let noteNotFound = AutomationResponse.failure("No note has this id. List the notes to get valid ids.")
+
+    private static let noteBusy = AutomationResponse.failure("The user is typing in this note. Nothing was changed; try again shortly.")
+
+    private func note(for request: AutomationRequest) -> Note? {
+        store.notes.first { $0.id == request.id }
+    }
+
+    private static func info(_ note: Note) -> AutomationResponse.NoteInfo {
+        .init(id: note.id, title: note.title, isOpen: note.state.isOpen,
+              createdAt: note.state.createdAt, modifiedAt: note.state.modifiedAt,
+              revision: AutomationCoding.revision(of: note.text))
     }
 }
 
